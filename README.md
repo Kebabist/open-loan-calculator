@@ -150,7 +150,7 @@ npm test
 npm pack --dry-run
 ```
 
-Repository: https://github.com/Kebabist/open-loan-calculator-clean
+Repository: https://github.com/Kebabist/open-loan-calculator
 
 See [examples/nextjs-app](./examples/nextjs-app) for a Next.js App Router integration example.
 

@@ -6,11 +6,11 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Kebabist/open-loan-calculator-clean.git"
+    "url": "https://github.com/Kebabist/open-loan-calculator.git"
   },
-  "homepage": "https://github.com/Kebabist/open-loan-calculator-clean#readme",
+  "homepage": "https://github.com/Kebabist/open-loan-calculator#readme",
   "bugs": {
-    "url": "https://github.com/Kebabist/open-loan-calculator-clean/issues"
+    "url": "https://github.com/Kebabist/open-loan-calculator/issues"
   },
   "main": "./dist/cjs/core/index.js",
   "module": "./dist/esm/core/index.js",
