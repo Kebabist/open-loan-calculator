@@ -1,0 +1,11 @@
+Third-Party Peer Dependencies Notice
+
+open-loan-calculator ships with zero runtime dependencies.
+
+Optional peer dependencies installed by consuming applications (for the
+`open-loan-calculator/react` UI subpath) remain governed by their respective
+licenses:
+
+- react (MIT)
+- react-dom (MIT)
+- lucide-react (ISC)

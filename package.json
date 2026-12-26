@@ -1,0 +1,103 @@
+{
+  "name": "open-loan-calculator",
+  "version": "0.1.0",
+  "description": "Zero-dependency, 36-decimal fixed-point Iranian banking loan calculator with Solar Hijri calendar rules and optional React UI.",
+  "license": "MIT",
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Kebabist/open-loan-calculator-clean.git"
+  },
+  "homepage": "https://github.com/Kebabist/open-loan-calculator-clean#readme",
+  "bugs": {
+    "url": "https://github.com/Kebabist/open-loan-calculator-clean/issues"
+  },
+  "main": "./dist/cjs/core/index.js",
+  "module": "./dist/esm/core/index.js",
+  "types": "./dist/esm/core/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/core/index.d.ts",
+        "default": "./dist/esm/core/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/core/index.d.ts",
+        "default": "./dist/cjs/core/index.js"
+      }
+    },
+    "./react": {
+      "import": {
+        "types": "./dist/esm/react/index.d.ts",
+        "default": "./dist/esm/react/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/react/index.d.ts",
+        "default": "./dist/cjs/react/index.js"
+      }
+    },
+    "./styles.css": "./dist/styles.css"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "loan-calculator",
+    "iran",
+    "cbi",
+    "jalali",
+    "solar-hijri",
+    "qarz-al-hasaneh",
+    "morabaha",
+    "amortization",
+    "bigint",
+    "fixed-point",
+    "persian",
+    "rtl",
+    "react",
+    "nextjs"
+  ],
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0",
+    "lucide-react": ">=0.400.0"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    },
+    "lucide-react": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "lucide-react": "^0.454.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.3"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "clean": "node -e \"import('node:fs').then(fs=>fs.rmSync('dist',{recursive:true,force:true}))\"",
+    "prepack": "npm run build",
+    "typecheck": "tsc -p tsconfig.esm.json --noEmit",
+    "test": "node tests/esm-cjs-smoke.mjs && node tests/esm-cjs-smoke.cjs && node tests/compliance-and-leak-check.mjs && tsx tests/differential-parity.test.ts && tsx tests/api-parity.test.ts"
+  }
+}
