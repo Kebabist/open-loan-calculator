@@ -15,6 +15,10 @@ Solar Hijri (Jalali) calendar rules · Strict Persian/Arabic-Indic digit validat
 </p>
 
 <p>
+  <b>English</b> · <a href="./README.fa.md">فارسی</a>
+</p>
+
+<p>
   <a href="#features">Features</a> ·
   <a href="#installation">Install</a> ·
   <a href="#quick-start--core-engine">Core API</a> ·
