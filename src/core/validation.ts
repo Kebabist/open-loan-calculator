@@ -131,8 +131,8 @@ export function parseStrictNumber(value: unknown, integerOnly = false): number {
 
     const parsed = Number(normalized.replace(/,/g, ""));
     if (!Number.isFinite(parsed)) return NaN;
-    if (integerOnly && !Number.isInteger(parsed)) return NaN;
-    return parsed;
+    if (integerOnly && !Number.isSafeInteger(parsed)) return NaN;
+    return parsed === 0 ? 0 : parsed;
   }
   return NaN;
 }
@@ -290,7 +290,7 @@ export function calculateLoan(params: CalculatorInput): CalculateLoanResponse {
   let calculationResult: LoanCalculationWithPenalty;
 
   if (mode === "marriage") {
-    const tier = params.tier || "standard_300";
+    const tier = params.tier === undefined ? "standard_300" : params.tier;
     if (!VALID_MARRIAGE_TIERS.includes(tier)) {
       return {
         ok: false,

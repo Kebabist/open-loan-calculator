@@ -361,6 +361,10 @@ function runExactAnnuity(
   // Exact 36-decimal fixed-point monthly annuity (multiply before dividing to avoid repeating 1/300 truncation drift)
   const exactPmtDec = dDiv(dMul(dMul(pDec, rDec), factor), dSub(factor, DECIMAL_SCALE));
   const nominalMonthlyPayment = dRoundInt(exactPmtDec);
+  const month1InterestDec = dDiv(dMul(pDec, annualRateDec), twelveHundredDec);
+  const month1InterestInitial = dRoundInt(month1InterestDec);
+  const integerRoundingBalloon =
+    termMonths > 1 && exactPmtDec > month1InterestDec && nominalMonthlyPayment <= month1InterestInitial;
 
   let balance = principalInt;
   let totalPayment = 0;
@@ -432,6 +436,11 @@ function runExactAnnuity(
       totalPaymentRial: toRial(totalPayment),
       excludedCharges: EXCLUDED_BANK_CHARGES,
       bankVarianceNote: BANK_VARIANCE_NOTE,
+      uncertainties: integerRoundingBalloon
+        ? [
+            "به دلیل رندشدن قسط به عدد صحیح تومان در ترکیب نرخ بسیار بالا و مدت طولانی، قسط اسمی برابر یا کمتر از سود ماه اول شده و تمام یا بخش عمده اصل بدهی به قسط پایانی منتقل می‌شود.",
+          ]
+        : undefined,
     },
   };
 }
@@ -596,7 +605,6 @@ export function calculateQarzAlHasaneh(
     blockLenByStart.set(b.startMonth, b.length);
   }
 
-  const exactPrincipalPerInstallment = dDiv(dFromNumber(principalInt), dFromNumber(principalCount));
   let principalMonthsPaid = 0;
   for (let m = 1; m <= termMonths; m++) {
     const isFeeStart = feeMonthSet.has(m);
@@ -607,11 +615,15 @@ export function calculateQarzAlHasaneh(
 
     if (isFeeStart && blockLen !== undefined) {
       // CBI Qarz-al-Hasaneh Directive: annual fee calculated on theoretical year-start remaining principal
+      // Multiply before dividing to avoid repeating-decimal truncation at half-Toman boundaries (e.g., 125 * 33 / 66)
       const remainingPrincipalMonths = principalCount - principalMonthsPaid;
       const exactBlockStartPrincipal =
         principalMonthsPaid === 0
           ? dFromNumber(principalInt)
-          : dMul(exactPrincipalPerInstallment, dFromNumber(remainingPrincipalMonths));
+          : dDiv(
+              dMul(dFromNumber(principalInt), dFromNumber(remainingPrincipalMonths)),
+              dFromNumber(principalCount)
+            );
       const periodRatio = dDiv(dFromNumber(blockLen), dFromNumber(12));
       interestForMonth = dRoundInt(dMul(dMul(exactBlockStartPrincipal, feeRateDec), periodRatio));
       annualFeeInstallments.push(interestForMonth);
@@ -963,6 +975,17 @@ export function calculateEarlySettlement(
       "ماه تسویه پیش از موعد باید عددی معتبر باشد."
     );
   }
+  if (!Number.isInteger(settledAtMonth) || settledAtMonth < 1 || settledAtMonth >= termMonths) {
+    return buildZeroResult(
+      "early_settlement",
+      principalToman,
+      annualRatePercent,
+      termMonths,
+      contractType,
+      "INVALID_SETTLED_MONTH",
+      "ماه تسویه پیش از موعد باید عدد صحیح بین ۱ و کمتر از تعداد کل ماه‌ها باشد."
+    );
+  }
 
   const hasAnyDate = options.paymentDateJalali !== undefined || options.nextDueDateJalali !== undefined;
   let paymentDate = null;
@@ -983,7 +1006,7 @@ export function calculateEarlySettlement(
     }
   }
 
-  const safeMonth = Math.min(Math.max(1, Math.round(settledAtMonth)), termMonths - 1);
+  const safeMonth = settledAtMonth;
   const standardCalc = calculateEqualInstallments(principalToman, annualRatePercent, termMonths, {
     includeSchedule: true,
     contractType,
@@ -1408,7 +1431,24 @@ export function calculateOverduePenalty(
     };
   }
 
+  const decToNumber = (d: bigint): number => {
+    const neg = d < BigInt(0);
+    const abs = neg ? -d : d;
+    const intPart = abs / DECIMAL_SCALE;
+    const fracPart = (abs % DECIMAL_SCALE).toString().padStart(36, "0").replace(/0+$/, "");
+    return Number(`${neg ? "-" : ""}${intPart}${fracPart ? `.${fracPart}` : ""}`);
+  };
+
   if (overdueInstallmentToman === 0 || effectiveDays === 0) {
+    const isQarzZero = options.contractType === "qarz_al_hasaneh" && penaltySpreadPercent === undefined;
+    const qarzZeroCapDec = dSub(dFromNumber(12), dFromNumber(safeRate));
+    const qarzZeroCap = qarzZeroCapDec > BigInt(0) ? decToNumber(qarzZeroCapDec) : 0;
+    const zeroSpread = isQarzZero
+      ? qarzZeroCap
+      : Math.max(0, penaltySpreadPercent ?? 0);
+    const zeroEffRate = isQarzZero
+      ? 12
+      : Math.max(0, safeRate + (penaltySpreadPercent ?? 0));
     return {
       overdueInstallmentToman: safeOverdue,
       overdueBaseAmountToman: safeOverdue,
@@ -1416,9 +1456,11 @@ export function calculateOverduePenalty(
       baseDisclosure,
       dueDateJalali: parsedDue ? formatJalaliDate(parsedDue) : undefined,
       assessmentDateJalali: parsedAssess ? formatJalaliDate(parsedAssess) : undefined,
+      classificationBasis: isQarzZero ? "qarz_flat_rate" : undefined,
       contractRatePercent: safeRate,
-      penaltySpreadPercent: Math.max(0, penaltySpreadPercent ?? 0),
-      effectivePenaltyRatePercent: Math.max(0, safeRate + (penaltySpreadPercent ?? 0)),
+      penaltySpreadPercent: zeroSpread,
+      effectivePenaltyRatePercent: zeroEffRate,
+      forgivenessCapRatePercent: isQarzZero ? qarzZeroCap : undefined,
       lateDays: effectiveDays,
       daysInYear,
       penaltyToman: 0,
@@ -1431,13 +1473,15 @@ export function calculateOverduePenalty(
   }
 
   const denom = dFromNumber(100 * daysInYear);
-  const amountDec = dFromNumber(overdueInstallmentToman);
+  const amountDec = dFromNumber(safeOverdue);
+  const contractRateDec = dFromNumber(contractRatePercent);
 
   // Explicit custom spread caller override (preserves legacy unit-test/custom formula compatibility)
   if (penaltySpreadPercent !== undefined) {
-    const effectiveRate = contractRatePercent + penaltySpreadPercent;
+    const effectiveRateDec = dAdd(contractRateDec, dFromNumber(penaltySpreadPercent));
+    const effectiveRate = decToNumber(effectiveRateDec);
     const penaltyToman = dRoundInt(
-      dDiv(dMul(dMul(amountDec, dFromNumber(effectiveRate)), dFromNumber(effectiveDays)), denom)
+      dDiv(dMul(dMul(amountDec, effectiveRateDec), dFromNumber(effectiveDays)), denom)
     );
     return {
       overdueInstallmentToman: safeOverdue,
@@ -1468,7 +1512,8 @@ export function calculateOverduePenalty(
     const penaltyToman = dRoundInt(
       dDiv(dMul(dMul(amountDec, dFromNumber(fixedRate)), dFromNumber(effectiveDays)), denom)
     );
-    const forgivenessCap = Math.max(0, Number((fixedRate - contractRatePercent).toFixed(2)));
+    const forgivenessCapDec = dSub(dFromNumber(fixedRate), contractRateDec);
+    const forgivenessCap = forgivenessCapDec > BigInt(0) ? decToNumber(forgivenessCapDec) : 0;
     const leapNote = jalaliClass?.spansLeapYear
       ? `بازه انتخابی با سال کبیسه هم‌پوشانی دارد؛ محاسبه بر مبنای ${daysInYear} روز انجام شده است.`
       : undefined;
@@ -1530,9 +1575,10 @@ export function calculateOverduePenalty(
   else if (tier === "past_due_6_18m") spread = 10;
   else if (tier === "overdue_2_6m") spread = 8;
 
-  const effectiveRate = contractRatePercent + spread;
+  const effectiveRateDec = dAdd(contractRateDec, dFromNumber(spread));
+  const effectiveRate = decToNumber(effectiveRateDec);
   const retroactivePenalty = dRoundInt(
-    dDiv(dMul(dMul(amountDec, dFromNumber(effectiveRate)), dFromNumber(effectiveDays)), denom)
+    dDiv(dMul(dMul(amountDec, effectiveRateDec), dFromNumber(effectiveDays)), denom)
   );
 
   // Within <= 2 calendar months, retroactive and progressive are identical (+6 pp)
@@ -1571,13 +1617,18 @@ export function calculateOverduePenalty(
   // Because Art. 9 does not unambiguously certify a single interpretation for public use,
   // penaltyToman and totalDueWithPenaltyToman are returned as null.
   const [b1Days, b2Days, b3Days, b4Days] = jalaliClass!.bucketDays;
-  const weightedRateDays =
-    (contractRatePercent + 6) * b1Days +
-    (contractRatePercent + 8) * b2Days +
-    (contractRatePercent + 10) * b3Days +
-    (contractRatePercent + 12) * b4Days;
+  const weightedRateDaysDec = dAdd(
+    dAdd(
+      dMul(dAdd(contractRateDec, dFromNumber(6)), dFromNumber(b1Days)),
+      dMul(dAdd(contractRateDec, dFromNumber(8)), dFromNumber(b2Days))
+    ),
+    dAdd(
+      dMul(dAdd(contractRateDec, dFromNumber(10)), dFromNumber(b3Days)),
+      dMul(dAdd(contractRateDec, dFromNumber(12)), dFromNumber(b4Days))
+    )
+  );
   const progressivePenaltyToman = dRoundInt(
-    dDiv(dMul(amountDec, dFromNumber(weightedRateDays)), denom)
+    dDiv(dMul(amountDec, weightedRateDaysDec), denom)
   );
 
   const leapSuffix = jalaliClass!.spansLeapYear

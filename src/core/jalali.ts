@@ -36,6 +36,12 @@ export function isJalaliLeapYear(year: number): boolean {
 }
 
 export function getJalaliMonthLength(year: number, month: number): number {
+  if (!Number.isInteger(year)) {
+    throw new Error(`Invalid Jalali year: ${year}`);
+  }
+  if (!Number.isInteger(month)) {
+    throw new Error(`Invalid Jalali month: ${month}`);
+  }
   if (month >= 1 && month <= 6) return 31;
   if (month >= 7 && month <= 11) return 30;
   if (month === 12) return isJalaliLeapYear(year) ? 30 : 29;
@@ -72,8 +78,14 @@ export function formatJalaliDate(d: JalaliDate): string {
 
 export function jalaliToDayNumber(d: JalaliDate): number {
   let days = d.day;
-  for (let y = JALALI_MIN_YEAR; y < d.year; y++) {
-    days += isJalaliLeapYear(y) ? 366 : 365;
+  if (d.year >= JALALI_MIN_YEAR) {
+    for (let y = JALALI_MIN_YEAR; y < d.year; y++) {
+      days += isJalaliLeapYear(y) ? 366 : 365;
+    }
+  } else {
+    for (let y = d.year; y < JALALI_MIN_YEAR; y++) {
+      days -= isJalaliLeapYear(y) ? 366 : 365;
+    }
   }
   for (let m = 1; m < d.month; m++) {
     days += getJalaliMonthLength(d.year, m);

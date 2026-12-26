@@ -41,11 +41,12 @@ export function dFromNumber(value: number): DecimalBigInt {
     const [intPart, fracPart = ""] = mantissa.split(".");
     const digits = intPart + fracPart;
     const shift = exp - fracPart.length + DECIMAL_PRECISION_NUM;
-    if (shift >= 0) {
-      return sign * BigInt(digits) * (TEN ** BigInt(shift));
-    }
-    const divPow = TEN ** BigInt(-shift);
-    return sign * (BigInt(digits) / divPow);
+  if (shift >= 0) {
+    return sign * BigInt(digits) * (TEN ** BigInt(shift));
+  }
+  const divPow = TEN ** BigInt(-shift);
+  const absDigits = BigInt(digits);
+  return sign * ((absDigits + divPow / TWO) / divPow);
   }
 
   const [intPart, fracPart = ""] = unsigned.split(".");
@@ -122,6 +123,7 @@ export function dRoundInt(val: DecimalBigInt): number {
  * Rounds a Toman amount to the nearest multiple (e.g., 100 Toman = 1,000 Rial).
  */
 export function roundToMultiple(amount: number, unit: number): number {
+  if (!Number.isFinite(amount) || !Number.isFinite(unit) || unit <= 0) return Number.NaN;
   if (unit <= 1) return Math.round(amount);
   return Math.round(amount / unit) * unit;
 }

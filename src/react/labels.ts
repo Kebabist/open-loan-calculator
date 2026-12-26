@@ -108,6 +108,8 @@ export interface CalculatorLabels {
   settlementCutoffTag: string;
   errorFallbackTitle: string;
   errorTitles: Record<string, string>;
+  errorMessages?: Record<string, string>;
+  uncertaintyFallbackNote?: string;
   announcementErrorPrefix: string;
   announcementMonthlyLabel: string;
   announcementTotalLabel: string;
@@ -403,6 +405,20 @@ export const enUSLabels: CalculatorLabels = {
     PENALTY_DATES_REQUIRED: "Jalali Dates Required for Overdue Tier",
     INVALID_JALALI_DATE: "Invalid Jalali Date",
   },
+  errorMessages: {
+    INVALID_PRINCIPAL: "Loan principal must be a valid amount of at least 1 Toman.",
+    INVALID_TERM: "Repayment term must be a positive integer number of months.",
+    INVALID_RATE: "Annual profit or fee rate must be between 0% and 100%.",
+    INVALID_STEP_RATE: "Annual stepped increase rate must be between 0% and 50%.",
+    QARZ_RATE_EXCEEDS_CBI_CAP: "Under CBI rules, Qarz-al-Hasaneh annual service fees cannot exceed 4%.",
+    UNSUPPORTED_STEPPED_CONTRACT: "Stepped schedules apply only to commercial exchange contracts, not Qarz-al-Hasaneh.",
+    NEGATIVE_AMORTIZATION_PROHIBITED: "First-year installment must strictly exceed month-1 profit to avoid negative amortization. Reduce term or annual step rate.",
+    INVALID_SETTLED_MONTH: "Early settlement month must be an integer between 1 and termMonths - 1.",
+    ANNUAL_11M_PARTIAL_YEAR_UNVERIFIED: "The 11-month schedule (CBI Circular 88/233294) is verified only for full multiples of 12 months. Choose a multiple of 12, switch to equal monthly, or enable the illustrative prorated estimate.",
+    PENALTY_DATES_REQUIRED: "Jalali due and assessment dates are required to classify delays of 60 days or more.",
+    INVALID_JALALI_DATE: "Provide valid Solar Hijri dates (YYYY/MM/DD, years 1350–1450) in chronological order.",
+  },
+  uncertaintyFallbackNote: "Additional schedule caveats apply to this calculation. Verify final terms, partial-year fee treatment, and eligibility conditions with your lending bank.",
   announcementErrorPrefix: "Error: ",
   announcementMonthlyLabel: "Monthly payment",
   announcementTotalLabel: "total repayment",
@@ -421,5 +437,9 @@ export function mergeLabels(
     marriageTiers: { ...base.marriageTiers, ...overrides.marriageTiers },
     qarzMethods: { ...base.qarzMethods, ...overrides.qarzMethods },
     errorTitles: { ...base.errorTitles, ...overrides.errorTitles },
+    errorMessages:
+      base.errorMessages || overrides.errorMessages
+        ? { ...base.errorMessages, ...overrides.errorMessages }
+        : undefined,
   };
 }

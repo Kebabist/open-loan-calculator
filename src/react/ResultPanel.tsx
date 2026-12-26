@@ -44,7 +44,12 @@ export function ResultPanel({
   const fmtDigits = (v: number | string) =>
     locale === "fa-IR" ? toPersianDigits(v) : String(v);
   const fmtMoney = (v: number) => formatCurrency(v, currencyLabel, locale);
-  const fmtErr = (msg?: string) => (locale === "fa-IR" ? formatPersianText(msg) : msg || "");
+  const fmtErr = (code?: string, msg?: string) => {
+    if (locale === "en-US") {
+      return (code && labels.errorMessages?.[code]) || labels.errorFallbackTitle;
+    }
+    return formatPersianText(msg);
+  };
 
   const hasError = Boolean(calc.errorCode);
   const isAnnual11mView = calc.qarzMethod === "annual_11m" && !hasError;
@@ -95,7 +100,7 @@ export function ResultPanel({
                 <ShieldAlert className="olc-icon-sm" aria-hidden="true" />
                 <span>{errorTitle}</span>
               </div>
-              <p className="olc-error-body">{fmtErr(calc.errorMessage)}</p>
+              <p className="olc-error-body">{fmtErr(calc.errorCode, calc.errorMessage)}</p>
             </div>
           ) : mode === "stepped" ? (
             <div className="olc-hero-metric">
@@ -296,12 +301,17 @@ export function ResultPanel({
             <p className="olc-text-subtle">
               {labels.bankVarianceNoteOverride ?? calc.estimateMeta.bankVarianceNote}
             </p>
-            {locale === "fa-IR" &&
-              calc.estimateMeta.uncertainties?.map((u, idx) => (
-                <p key={idx} className="olc-uncertainty">
-                  • {u}
-                </p>
-              ))}
+            {locale === "fa-IR"
+              ? calc.estimateMeta.uncertainties?.map((u, idx) => (
+                  <p key={idx} className="olc-uncertainty">
+                    • {u}
+                  </p>
+                ))
+              : calc.estimateMeta.uncertainties && calc.estimateMeta.uncertainties.length > 0 && (
+                  <p className="olc-uncertainty">
+                    • {labels.uncertaintyFallbackNote ?? "Additional schedule caveats apply; verify final terms with your bank."}
+                  </p>
+                )}
             <p className="olc-text-subtle">{labels.overduePenaltyNote}</p>
           </div>
         )}
