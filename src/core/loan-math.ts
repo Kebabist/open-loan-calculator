@@ -363,13 +363,27 @@ function runExactAnnuity(
   const nominalMonthlyPayment = dRoundInt(exactPmtDec);
   const month1InterestDec = dDiv(dMul(pDec, annualRateDec), twelveHundredDec);
   const month1InterestInitial = dRoundInt(month1InterestDec);
-  const integerRoundingBalloon =
-    termMonths > 1 && exactPmtDec > month1InterestDec && nominalMonthlyPayment <= month1InterestInitial;
+
+  if (termMonths > 1 && exactPmtDec > month1InterestDec && nominalMonthlyPayment <= month1InterestInitial) {
+    const blocked = buildZeroResult(
+      "equal",
+      principalInt,
+      annualRatePercent,
+      termMonths,
+      contractType,
+      "INTEGER_ROUNDING_UNREPRESENTABLE",
+      "این ترکیب مبلغ، نرخ سود و مدت بازپرداخت تحت گردکردن عدد صحیح تومان قابل مدل‌سازی به‌صورت اقساط مساوی نیست (قسط اسمی کمتر یا مساوی سود ماه اول شده و تمام اصل بدهی به قسط پایانی منتقل می‌شود). نرخ، مدت بازپرداخت یا مبلغ را اصلاح کنید."
+    );
+    blocked.qarzMethod = qarzMethod;
+    return blocked;
+  }
 
   let balance = principalInt;
   let totalPayment = 0;
   let totalInterest = 0;
   let lastPayment = 0;
+  let earlyPayoff = false;
+  let zeroPrincipalStall = false;
   const schedule: AmortizationRow[] = [];
 
   for (let m = 1; m <= termMonths; m++) {
@@ -383,10 +397,16 @@ function runExactAnnuity(
       paymentForMonth = principalForMonth + interestForMonth;
     } else {
       principalForMonth = Math.min(balance, Math.max(0, nominalMonthlyPayment - interestForMonth));
+      if (balance > 0 && principalForMonth === 0) {
+        zeroPrincipalStall = true;
+      }
       paymentForMonth = principalForMonth + interestForMonth;
     }
 
     balance -= principalForMonth;
+    if (!isLast && balance === 0) {
+      earlyPayoff = true;
+    }
     totalPayment += paymentForMonth;
     totalInterest += interestForMonth;
     if (isLast) lastPayment = paymentForMonth;
@@ -400,6 +420,25 @@ function runExactAnnuity(
         remainingBalance: balance,
       });
     }
+  }
+
+  if (
+    termMonths > 1 &&
+    (zeroPrincipalStall ||
+      earlyPayoff ||
+      (nominalMonthlyPayment > 0 && Math.abs(lastPayment - nominalMonthlyPayment) * 4 > nominalMonthlyPayment))
+  ) {
+    const blocked = buildZeroResult(
+      "equal",
+      principalInt,
+      annualRatePercent,
+      termMonths,
+      contractType,
+      "INTEGER_ROUNDING_UNREPRESENTABLE",
+      "به دلیل انباشت خطای گردکردن عدد صحیح تومان در این ترکیب مبلغ، نرخ سود و مدت بازپرداخت، اقساط مساوی به تسویه زودهنگام یا انحراف بیش از ۲۵٪ در قسط پایانی منجر می‌شود. نرخ، مدت بازپرداخت یا مبلغ را اصلاح کنید."
+    );
+    blocked.qarzMethod = qarzMethod;
+    return blocked;
   }
 
   const displayedMonthly = termMonths === 1 ? totalPayment : nominalMonthlyPayment;
@@ -436,11 +475,6 @@ function runExactAnnuity(
       totalPaymentRial: toRial(totalPayment),
       excludedCharges: EXCLUDED_BANK_CHARGES,
       bankVarianceNote: BANK_VARIANCE_NOTE,
-      uncertainties: integerRoundingBalloon
-        ? [
-            "به دلیل رندشدن قسط به عدد صحیح تومان در ترکیب نرخ بسیار بالا و مدت طولانی، قسط اسمی برابر یا کمتر از سود ماه اول شده و تمام یا بخش عمده اصل بدهی به قسط پایانی منتقل می‌شود.",
-          ]
-        : undefined,
     },
   };
 }
@@ -614,18 +648,22 @@ export function calculateQarzAlHasaneh(
     let principalForMonth = 0;
 
     if (isFeeStart && blockLen !== undefined) {
-      // CBI Qarz-al-Hasaneh Directive: annual fee calculated on theoretical year-start remaining principal
+      // CBI Qarz-al-Hasaneh Directive: annual fee applies to remaining principal; never charge fee on a zero-balance loan.
       // Multiply before dividing to avoid repeating-decimal truncation at half-Toman boundaries (e.g., 125 * 33 / 66)
-      const remainingPrincipalMonths = principalCount - principalMonthsPaid;
-      const exactBlockStartPrincipal =
-        principalMonthsPaid === 0
-          ? dFromNumber(principalInt)
-          : dDiv(
-              dMul(dFromNumber(principalInt), dFromNumber(remainingPrincipalMonths)),
-              dFromNumber(principalCount)
-            );
-      const periodRatio = dDiv(dFromNumber(blockLen), dFromNumber(12));
-      interestForMonth = dRoundInt(dMul(dMul(exactBlockStartPrincipal, feeRateDec), periodRatio));
+      if (remainingBalance <= 0) {
+        interestForMonth = 0;
+      } else {
+        const remainingPrincipalMonths = principalCount - principalMonthsPaid;
+        const exactBlockStartPrincipal =
+          principalMonthsPaid === 0
+            ? dFromNumber(principalInt)
+            : dDiv(
+                dMul(dFromNumber(principalInt), dFromNumber(remainingPrincipalMonths)),
+                dFromNumber(principalCount)
+              );
+        const periodRatio = dDiv(dFromNumber(blockLen), dFromNumber(12));
+        interestForMonth = dRoundInt(dMul(dMul(exactBlockStartPrincipal, feeRateDec), periodRatio));
+      }
       annualFeeInstallments.push(interestForMonth);
       if (m === 1) firstYearFee = interestForMonth;
 
@@ -857,12 +895,16 @@ export function calculateSteppedInstallments(
   let totalPayment = 0;
   let totalInterest = 0;
   let lastMonthPayment = firstMonthPayment;
+  let lastScheduledPayment = firstMonthPayment;
+  let earlyPayoff = false;
+  let zeroPrincipalStall = false;
   const schedule: AmortizationRow[] = [];
 
   for (let m = 1; m <= termMonths; m++) {
     const isLast = m === termMonths;
     const yearIndex = Math.floor((m - 1) / 12);
     const scheduledPayment = dRoundInt(dMul(firstMonthPaymentDec, dPow(stepRatio, yearIndex)));
+    if (isLast) lastScheduledPayment = scheduledPayment;
     const interestForMonth = dRoundInt(dDiv(dMul(dFromNumber(balance), annualRateDec), twelveHundredDec));
 
     let principalForMonth: number;
@@ -874,10 +916,16 @@ export function calculateSteppedInstallments(
       lastMonthPayment = paymentForMonth;
     } else {
       principalForMonth = Math.min(balance, Math.max(0, scheduledPayment - interestForMonth));
+      if (annualRatePercent > 0 && balance > 0 && principalForMonth === 0) {
+        zeroPrincipalStall = true;
+      }
       paymentForMonth = principalForMonth + interestForMonth;
     }
 
     balance -= principalForMonth;
+    if (annualRatePercent > 0 && !isLast && balance === 0) {
+      earlyPayoff = true;
+    }
     totalPayment += paymentForMonth;
     totalInterest += interestForMonth;
 
@@ -890,6 +938,24 @@ export function calculateSteppedInstallments(
         remainingBalance: balance,
       });
     }
+  }
+
+  if (
+    annualRatePercent > 0 &&
+    termMonths > 1 &&
+    (zeroPrincipalStall ||
+      earlyPayoff ||
+      (lastScheduledPayment > 0 && Math.abs(lastMonthPayment - lastScheduledPayment) * 4 > lastScheduledPayment))
+  ) {
+    return buildZeroResult(
+      "stepped",
+      principalInt,
+      annualRatePercent,
+      termMonths,
+      contractType,
+      "INTEGER_ROUNDING_UNREPRESENTABLE",
+      "به دلیل انباشت خطای گردکردن عدد صحیح تومان در این ترکیب مبلغ، نرخ سود، پلکان و مدت بازپرداخت، برنامه اقساط به تسویه زودهنگام یا انحراف بیش از ۲۵٪ در قسط پایانی منجر می‌شود. نرخ، مدت بازپرداخت یا مبلغ را اصلاح کنید."
+    );
   }
 
   return {

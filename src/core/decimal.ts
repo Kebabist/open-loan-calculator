@@ -41,12 +41,12 @@ export function dFromNumber(value: number): DecimalBigInt {
     const [intPart, fracPart = ""] = mantissa.split(".");
     const digits = intPart + fracPart;
     const shift = exp - fracPart.length + DECIMAL_PRECISION_NUM;
-  if (shift >= 0) {
-    return sign * BigInt(digits) * (TEN ** BigInt(shift));
-  }
-  const divPow = TEN ** BigInt(-shift);
-  const absDigits = BigInt(digits);
-  return sign * ((absDigits + divPow / TWO) / divPow);
+    if (shift >= 0) {
+      return sign * BigInt(digits) * (TEN ** BigInt(shift));
+    }
+    const divPow = TEN ** BigInt(-shift);
+    const absDigits = BigInt(digits);
+    return sign * ((absDigits + divPow / TWO) / divPow);
   }
 
   const [intPart, fracPart = ""] = unsigned.split(".");

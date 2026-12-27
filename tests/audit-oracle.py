@@ -178,6 +178,8 @@ def oracle_annuity_posted_schedule(P: int, R: float, n: int) -> dict[str, Any]:
     rows = []
     tot_pay = 0
     tot_int = 0
+    early_payoff = False
+    zero_princ = 0
     for m in range(1, n + 1):
         interest = round_half_up_int(Fraction(bal) * rate_f / Fraction(1200))
         if m == n:
@@ -185,11 +187,28 @@ def oracle_annuity_posted_schedule(P: int, R: float, n: int) -> dict[str, Any]:
             pay = princ + interest
         else:
             princ = min(bal, max(0, nom_pmt - interest))
+            if bal > 0 and princ == 0:
+                zero_princ += 1
             pay = princ + interest
         bal -= princ
+        if m < n and bal == 0:
+            early_payoff = True
         tot_pay += pay
         tot_int += interest
         rows.append((m, pay, princ, interest, bal))
+    with localcontext() as ctx:
+        ctx.prec = 150
+        exact_m1i = Decimal(P) * dec_from_js_number(R) / Decimal(1200)
+        stall_m1 = cont["pmt_exact"] > exact_m1i and nom_pmt <= round_half_up_int(exact_m1i)
+    unrepresentable = (
+        n > 1
+        and (
+            stall_m1
+            or zero_princ > 0
+            or early_payoff
+            or (nom_pmt > 0 and abs(rows[-1][1] - nom_pmt) * 4 > nom_pmt)
+        )
+    )
     return {
         "monthlyPayment": tot_pay if n == 1 else nom_pmt,
         "firstMonthPayment": tot_pay if n == 1 else rows[0][1],
@@ -197,12 +216,13 @@ def oracle_annuity_posted_schedule(P: int, R: float, n: int) -> dict[str, Any]:
         "totalInterestToman": tot_int,
         "totalPaymentToman": tot_pay,
         "schedule": rows,
+        "unrepresentable": unrepresentable,
         "continuous_pmt": float(cont["pmt_exact"]),
         "continuous_total": float(cont["total_exact"]),
         "continuous_interest": float(cont["interest_exact"]),
         "last_payment_vs_nominal_delta": rows[-1][1] - nom_pmt if n > 1 else 0,
         "total_vs_continuous_delta": tot_pay - float(cont["total_exact"]),
-        "zero_principal_months": sum(1 for r in rows[:-1] if r[2] == 0),
+        "zero_principal_months": zero_princ,
         "zero_payment_months": sum(1 for r in rows if r[1] == 0),
     }
 
@@ -243,9 +263,12 @@ def oracle_annual_11m(P: int, R: float, n: int) -> dict[str, Any]:
         princ_m = 0
         if m in fee_months:
             bl = fee_months[m]
-            rem_pm = p_count - p_paid
-            exact_start = Fraction(P) if p_paid == 0 else Fraction(P * rem_pm, p_count)
-            fee_m = round_half_up_int(exact_start * rate_f * Fraction(bl, 12))
+            if bal <= 0:
+                fee_m = 0
+            else:
+                rem_pm = p_count - p_paid
+                exact_start = Fraction(P) if p_paid == 0 else Fraction(P * rem_pm, p_count)
+                fee_m = round_half_up_int(exact_start * rate_f * Fraction(bl, 12))
             annual_fees.append(fee_m)
             if bl == 1:
                 princ_m = bal
@@ -298,20 +321,31 @@ def oracle_stepped(P: int, R: float, n: int, step_pct: float) -> dict[str, Any]:
         tot_pay = 0
         tot_int = 0
         rows = []
+        early_payoff = False
+        zero_princ = 0
+        sched_last = m1
         for m in range(1, n + 1):
             yr = (m - 1) // 12
             sched = round_half_up_int(m1_exact * (step_r ** yr))
+            if m == n:
+                sched_last = sched
             interest = round_half_up_int(Fraction(bal) * rate_f / Fraction(1200))
             if m == n:
                 princ = bal
                 pay = princ + interest
             else:
                 princ = min(bal, max(0, sched - interest))
+                if R > 0 and bal > 0 and princ == 0:
+                    zero_princ += 1
                 pay = princ + interest
             bal -= princ
+            if R > 0 and m < n and bal == 0:
+                early_payoff = True
             tot_pay += pay
             tot_int += interest
             rows.append((m, pay, princ, interest, bal))
+        if R > 0 and n > 1 and (zero_princ > 0 or early_payoff or (sched_last > 0 and abs(rows[-1][1] - sched_last) * 4 > sched_last)):
+            return {"errorCode": "INTEGER_ROUNDING_UNREPRESENTABLE"}
         return {
             "monthlyPayment": m1,
             "firstMonthPayment": m1,
@@ -658,10 +692,18 @@ def main() -> int:
         if kind == "annuity":
             _, P, R, n, ct = m
             stats["annuity"]["total"] += 1
+            exp = oracle_annuity_posted_schedule(P, R, n)
+            if exp.get("unrepresentable"):
+                if e.get("errorCode") == "INTEGER_ROUNDING_UNREPRESENTABLE":
+                    stats["annuity"]["exact_match"] += 1
+                    stats["annuity"].setdefault("unrepresentable_rejected", 0)
+                    stats["annuity"]["unrepresentable_rejected"] += 1
+                else:
+                    mismatches.append({"id": cid, "kind": kind, "expected": "INTEGER_ROUNDING_UNREPRESENTABLE", "actual": e.get("errorCode")})
+                continue
             if e.get("errorCode"):
                 mismatches.append({"id": cid, "kind": kind, "error": e["errorCode"]})
                 continue
-            exp = oracle_annuity_posted_schedule(P, R, n)
             # Reconciliation invariants
             sched = e["amortizationSchedule"]
             assert len(sched) == n
@@ -740,7 +782,11 @@ def main() -> int:
             if "errorCode" in exp:
                 if e.get("errorCode") == exp["errorCode"]:
                     stats["stepped"]["exact_match"] += 1
-                    stats["stepped"]["neg_amort_rejected"] += 1
+                    if exp["errorCode"] == "NEGATIVE_AMORTIZATION_PROHIBITED":
+                        stats["stepped"]["neg_amort_rejected"] += 1
+                    else:
+                        stats["stepped"].setdefault("unrepresentable_rejected", 0)
+                        stats["stepped"]["unrepresentable_rejected"] += 1
                 else:
                     mismatches.append({"id": cid, "kind": kind, "inputs": [P, R, n, s], "expected": exp, "actual": e.get("errorCode")})
                 continue
@@ -768,11 +814,17 @@ def main() -> int:
         elif kind == "es":
             _, P, R, n, sm, opts = m
             stats["es"]["total"] += 1
+            is_q = opts["contractType"] == "qarz_al_hasaneh"
+            base = oracle_annual_11m(P, R, n) if (is_q and opts.get("qarzMethod") == "annual_11m") else oracle_annuity_posted_schedule(P, R, n)
+            if base.get("unrepresentable"):
+                if e.get("errorCode") == "INTEGER_ROUNDING_UNREPRESENTABLE":
+                    stats["es"]["exact_match"] += 1
+                else:
+                    mismatches.append({"id": cid, "kind": kind, "expected": "INTEGER_ROUNDING_UNREPRESENTABLE", "actual": e.get("errorCode")})
+                continue
             if e.get("errorCode"):
                 mismatches.append({"id": cid, "kind": kind, "error": e["errorCode"]})
                 continue
-            is_q = opts["contractType"] == "qarz_al_hasaneh"
-            base = oracle_annual_11m(P, R, n) if (is_q and opts.get("qarzMethod") == "annual_11m") else oracle_annuity_posted_schedule(P, R, n)
             sched = base["schedule"]
             rem_princ = sched[sm - 1][4]
             fut_int = sum(r[3] for r in sched[sm:])

@@ -968,7 +968,7 @@ export function LoanCalculator({
               {annualFees && annualFees.length > 0 && (
                 <div className="olc-table-section">
                   <h5 className="olc-table-heading">{labels.annualFeeTableHeading}</h5>
-                  <div className="olc-table-scroll">
+                  <div className="olc-table-scroll" role="region" tabIndex={0} aria-label={labels.annualFeeTableHeading}>
                     <table className="olc-table">
                       <thead>
                         <tr>
@@ -1011,7 +1011,7 @@ export function LoanCalculator({
               {yearlyStepRows.length > 0 && (
                 <div className="olc-table-section">
                   <h5 className="olc-table-heading">{labels.steppedSummaryHeading}</h5>
-                  <div className="olc-table-scroll">
+                  <div className="olc-table-scroll" role="region" tabIndex={0} aria-label={labels.steppedSummaryHeading}>
                     <table className="olc-table">
                       <thead>
                         <tr>
@@ -1048,7 +1048,7 @@ export function LoanCalculator({
                     {fmtDigits(calc.amortizationSchedule.length)}{" "}
                     {labels.monthlyTableHeadingSuffix}
                   </h5>
-                  <div className="olc-table-scroll olc-table-scroll-tall">
+                  <div className="olc-table-scroll olc-table-scroll-tall" role="region" tabIndex={0} aria-label={`${labels.monthlyTableHeadingPrefix}${fmtDigits(calc.amortizationSchedule.length)} ${labels.monthlyTableHeadingSuffix}`}>
                     <table className="olc-table olc-table-compact">
                       <thead>
                         <tr>

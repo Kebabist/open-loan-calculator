@@ -81,13 +81,78 @@ test("DEC-04-error-guards", () => {
 // =========================================================================
 // 2. loan-math.ts numerical & validation regressions (F1-F4, F6, F11, F12)
 // =========================================================================
-test("REG-F1-balloon-warning-at-extreme-rate-term", () => {
-  const r90 = esm.calculateEqualInstallments(100_000_000_000, 90, 360, { includeSchedule: true, contractType: "morabaha" });
-  const r100 = esm.calculateEqualInstallments(100_000_000_000, 100, 360, { includeSchedule: true, contractType: "morabaha" });
-  const r23 = esm.calculateEqualInstallments(100_000_000_000, 23, 360, { includeSchedule: true, contractType: "morabaha" });
-  assert.ok(r90.estimateMeta?.uncertainties?.length === 1, "90%/360m/100B must emit balloon uncertainty");
-  assert.ok(r100.estimateMeta?.uncertainties?.length === 1, "100%/360m/100B must emit balloon uncertainty");
-  assert.equal(r23.estimateMeta?.uncertainties, undefined, "23%/360m/100B amortizes positively without balloon");
+test("REG-F1-extreme-annuity-unrepresentable-rejected", () => {
+  // Large principal, high rate, long term (balloon, early payoff, >25% final-payment distortion)
+  const mustRejectEqual: Array<[number, number, number]> = [
+    [100_000_000_000, 70, 360],    // last=9.34B vs nom=5.83B (+60%)
+    [100_000_000_000, 75, 360],    // last=12.88B vs nom=6.25B (+106%)
+    [100_000_000_000, 78, 360],    // last=3.87B vs nom=6.50B (-40%)
+    [100_000_000_000, 80, 360],    // zero-principal balloon (+100B)
+    [100_000_000_000, 81, 360],    // zero-principal balloon (+100B)
+    [100_000_000_000, 82, 360],    // early payoff leaving last=0 (-78.3B interest error)
+    [100_000_000_000, 83, 360],    // zero-principal balloon (+100B)
+    [100_000_000_000, 90, 360],    // zero-principal balloon (+100B)
+    [100_000_000_000, 95, 360],    // zero-principal balloon (+100B)
+    [100_000_000_000, 100, 360],   // zero-principal balloon (+100B)
+    // Small principal, realistic or high rate, long term
+    [1, 12, 12],                   // nom=0, 11 zero-principal months
+    [10, 100, 360],                // nom=1, 359 zero-principal months, last=11
+    [1_000, 4, 360],               // early payoff (29 empty tail months)
+    [1_000, 18, 240],              // 239 zero-principal months, last=1015
+    [10_000, 23, 360],             // 359 zero-principal months, last=10192
+    [100_000, 23, 360],            // early payoff (5 empty tail months)
+    [1_000_000, 23, 360],          // last=32151 vs nom=19187 (+68%)
+  ];
+  for (const [P, R, n] of mustRejectEqual) {
+    const rE = esm.calculateEqualInstallments(P, R, n, { includeSchedule: true, contractType: "morabaha" });
+    const rC = cjs.calculateEqualInstallments(P, R, n, { includeSchedule: true, contractType: "morabaha" });
+    assert.equal(rE.errorCode, "INTEGER_ROUNDING_UNREPRESENTABLE", `equal(${P}, ${R}, ${n}) must reject`);
+    assert.equal(rC.errorCode, "INTEGER_ROUNDING_UNREPRESENTABLE");
+    const api = esm.calculateLoan({ mode: "equal", principalToman: P, annualRatePercent: R, termMonths: n, contractType: "morabaha" });
+    assert.equal(api.ok, false);
+    assert.equal(api.status, 422);
+    if (!api.ok) assert.equal(api.errorCode, "INTEGER_ROUNDING_UNREPRESENTABLE");
+  }
+
+  // Stepped with step=0% must also reject distorted extreme rates consistently
+  for (const [P, R, n] of [[100_000_000_000, 70, 360], [100_000_000_000, 75, 360]] as const) {
+    const st = esm.calculateSteppedInstallments(P, R, n, 0, true, "morabaha");
+    assert.equal(st.errorCode, "INTEGER_ROUNDING_UNREPRESENTABLE", `stepped(${P}, ${R}, ${n}, 0) must reject`);
+  }
+
+  // Realistic ceiling combinations & shorter high-rate loans remain accepted cleanly
+  for (const [P, R, n] of [
+    [100_000_000_000, 23, 360],
+    [500_000_000, 23, 360],
+    [100_000_000_000, 50, 360],
+    [100_000_000_000, 60, 360],
+    [100_000_000_000, 100, 12],
+    [100_000_000_000, 100, 120],
+    [100_000, 23, 120],
+  ] as const) {
+    const ok = esm.calculateEqualInstallments(P, R, n, { includeSchedule: true, contractType: "morabaha" });
+    assert.equal(ok.errorCode, undefined, `valid (${P}, ${R}, ${n}) must stay accepted`);
+    assert.ok(ok.amortizationSchedule!.at(-1)!.remainingBalance === 0);
+    assert.ok(ok.lastMonthPayment! > 0);
+  }
+});
+
+test("REG-A11-NO-FEE-AFTER-ZERO-BALANCE", () => {
+  for (const [P, R, n] of [[121, 4, 192], [462, 4, 300], [217, 4, 323], [263, 3.75, 324]] as const) {
+    const resE = esm.calculateQarzAlHasaneh(P, R, n, "annual_11m", true, { partialYearPolicy: "illustrative_prorated" });
+    const resC = cjs.calculateQarzAlHasaneh(P, R, n, "annual_11m", true, { partialYearPolicy: "illustrative_prorated" });
+    assert.deepEqual(resE, resC);
+    const sched = resE.amortizationSchedule!;
+    for (let i = 0; i < sched.length; i++) {
+      const startBal = sched[i].remainingBalance + sched[i].principalPortion;
+      if (startBal === 0) {
+        assert.equal(sched[i].interestPortion, 0, `a11(${P}, ${R}, ${n}) charged fee at month ${sched[i].month} after balance hit 0`);
+      }
+    }
+    assert.equal(sched.reduce((s, r) => s + r.principalPortion, 0), P);
+    assert.equal(sched.reduce((s, r) => s + r.interestPortion, 0), resE.totalInterestToman);
+    assert.equal(sched.at(-1)!.remainingBalance, 0);
+  }
 });
 
 test("REG-F2-penalty-weightedRateDays-no-float-drift", () => {
@@ -284,7 +349,9 @@ test("VAL-01-strict-parser-matrix", () => {
 test("VAL-02-calculateLoan-exact-boundaries", () => {
   const cases: Array<[esm.CalculatorInput, boolean, number, string?]> = [
     [{ mode: "equal", principalToman: 0, annualRatePercent: 18, termMonths: 12 }, false, 422],
-    [{ mode: "equal", principalToman: 1, annualRatePercent: 18, termMonths: 12 }, true, 200],
+    [{ mode: "equal", principalToman: 1, annualRatePercent: 18, termMonths: 1 }, true, 200],
+    [{ mode: "equal", principalToman: 1, annualRatePercent: 0, termMonths: 12 }, true, 200],
+    [{ mode: "equal", principalToman: 1, annualRatePercent: 18, termMonths: 12 }, false, 422, "INTEGER_ROUNDING_UNREPRESENTABLE"],
     [{ mode: "equal", principalToman: 100_000_000_000, annualRatePercent: 18, termMonths: 12 }, true, 200],
     [{ mode: "equal", principalToman: 100_000_000_001, annualRatePercent: 18, termMonths: 12 }, false, 422],
     [{ mode: "equal", principalToman: 100.5, annualRatePercent: 18, termMonths: 12 }, false, 422],
@@ -349,15 +416,24 @@ test("PROP-01-1000-seeded-invariants", () => {
 
     const a1 = esm.calculateEqualInstallments(P, R1, n1, { includeSchedule: true, contractType: "morabaha" });
     const a2 = esm.calculateEqualInstallments(P, R2, n1, { includeSchedule: true, contractType: "morabaha" });
+    if (a1.errorCode || a2.errorCode) {
+      assert.ok(!a1.errorCode || a1.errorCode === "INTEGER_ROUNDING_UNREPRESENTABLE");
+      assert.ok(!a2.errorCode || a2.errorCode === "INTEGER_ROUNDING_UNREPRESENTABLE");
+      continue;
+    }
     assert.ok(a2.monthlyPayment >= a1.monthlyPayment);
     assert.ok(a2.totalInterestToman >= a1.totalInterestToman);
 
     const b2 = esm.calculateEqualInstallments(P, R1, n2, { includeSchedule: true, contractType: "morabaha" });
-    assert.ok(b2.monthlyPayment <= a1.monthlyPayment);
+    if (!b2.errorCode) {
+      assert.ok(b2.monthlyPayment <= a1.monthlyPayment);
+    }
 
     if (P <= 50_000_000_000 && n1 >= 2) {
       const s2 = esm.calculateEqualInstallments(P * 2, R1, n1, { contractType: "morabaha" });
-      assert.ok(Math.abs(s2.monthlyPayment - a1.monthlyPayment * 2) <= 2);
+      if (!s2.errorCode) {
+        assert.ok(Math.abs(s2.monthlyPayment - a1.monthlyPayment * 2) <= 2);
+      }
     }
 
     if (i % 20 === 0) {
