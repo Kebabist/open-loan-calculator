@@ -1,0 +1,59 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "release/**"]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies cleanly
+        run: npm ci
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Build ESM, CJS, DTS, and CSS
+        run: npm run build
+
+      - name: Typecheck ESM
+        run: npm run typecheck
+
+      - name: Typecheck CJS
+        run: npm run typecheck:cjs
+
+      - name: Run core parity and compliance tests
+        run: npm test
+
+      - name: Run edge, boundary, and property tests
+        run: npm run test:edge
+
+      - name: Run independent Python financial oracle
+        run: npm run test:oracle
+
+      - name: Run headless browser UI verification
+        run: npm run test:browser
+
+      - name: Run WCAG 2.1 AA accessibility verification
+        run: npm run test:a11y
+
+      - name: Verify npm package tarball contents
+        run: npm pack --dry-run

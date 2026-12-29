@@ -116,7 +116,7 @@
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "morabaha",
-          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (بخشنامه ۲۸۰۳۷۳/۰۱)",
+          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (مبنا: نرخ سقف ۲۳٪ منسوب به بخشنامه ۲۸۰۳۷۳/۰۱)",
           "regularMonthlyPayment": 9407632,
           "monthlyPaymentRial": 94076320,
           "totalPaymentRial": 1128915870,
@@ -411,7 +411,7 @@
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "morabaha",
-          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (بخشنامه ۲۸۰۳۷۳/۰۱)",
+          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (مبنا: نرخ سقف ۲۳٪ منسوب به بخشنامه ۲۸۰۳۷۳/۰۱)",
           "regularMonthlyPayment": 10845719,
           "monthlyPaymentRial": 108457190,
           "totalPaymentRial": 3904458660,
@@ -623,7 +623,7 @@
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "installment_sale",
-          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (بخشنامه ۲۸۰۳۷۳/۰۱)",
+          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (مبنا: نرخ سقف ۲۳٪ منسوب به بخشنامه ۲۸۰۳۷۳/۰۱)",
           "regularMonthlyPayment": 10277130,
           "monthlyPaymentRial": 102771300,
           "totalPaymentRial": 2466511260,
@@ -1003,7 +1003,7 @@
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "joaleh",
-          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (بخشنامه ۲۸۰۳۷۳/۰۱)",
+          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (مبنا: نرخ سقف ۲۳٪ منسوب به بخشنامه ۲۸۰۳۷۳/۰۱)",
           "regularMonthlyPayment": 4807721,
           "monthlyPaymentRial": 48077210,
           "totalPaymentRial": 2307705890,
@@ -1299,7 +1299,7 @@
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "morabaha",
-          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (بخشنامه ۲۸۰۳۷۳/۰۱)",
+          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (مبنا: نرخ سقف ۲۳٪ منسوب به بخشنامه ۲۸۰۳۷۳/۰۱)",
           "regularMonthlyPayment": 2952399,
           "monthlyPaymentRial": 29523990,
           "totalPaymentRial": 1062863450,
@@ -1702,7 +1702,10 @@
             "تعدیل روزشمار فاصله تاریخ پرداخت تسهیلات تا سررسید قسط اول (۳۶۵/۳۶۶ روزه)",
             "رندکردن ریالی اقساط در نرم‌افزار متمرکز بانک عامل"
           ],
-          "bankVarianceNote": "این خروجی یک برآورد ریاضی استاندارد بر اساس دوره‌های ماهانه همگن است. مبلغ نهایی درج‌شده در قرارداد بانک ممکن است به دلیل دوره تنفس تا قسط اول، محاسبه روزشمار واقعی سال ۳۶۵/۳۶۶ روزه، حق بیمه مانده بدهکار، هزینه اعتبارسنجی و کارمزد سفته الکترونیک متفاوت باشد."
+          "bankVarianceNote": "این خروجی یک برآورد ریاضی استاندارد بر اساس دوره‌های ماهانه همگن است. مبلغ نهایی درج‌شده در قرارداد بانک ممکن است به دلیل دوره تنفس تا قسط اول، محاسبه روزشمار واقعی سال ۳۶۵/۳۶۶ روزه، حق بیمه مانده بدهکار، هزینه اعتبارسنجی و کارمزد سفته الکترونیک متفاوت باشد.",
+          "uncertainties": [
+            "به دلیل کوچک بودن مبلغ یا نرخ سود، سود ماهانه در دقت عدد صحیح تومان به صفر گرد شده است (اصل بدهی دقیقاً تسویه می‌شود)."
+          ]
         }
       }
     },
@@ -1741,7 +1744,7 @@
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "morabaha",
-          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (بخشنامه ۲۸۰۳۷۳/۰۱)",
+          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (مبنا: نرخ سقف ۲۳٪ منسوب به بخشنامه ۲۸۰۳۷۳/۰۱)",
           "regularMonthlyPayment": 10150000,
           "monthlyPaymentRial": 101500000,
           "totalPaymentRial": 101500000,
@@ -4304,7 +4307,7 @@
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "morabaha",
-          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (بخشنامه ۲۸۰۳۷۳/۰۱)",
+          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (مبنا: نرخ سقف ۲۳٪ منسوب به بخشنامه ۲۸۰۳۷۳/۰۱)",
           "regularMonthlyPayment": 9593654,
           "monthlyPaymentRial": 95936540,
           "totalPaymentRial": 34537131570,
@@ -4767,7 +4770,7 @@
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "morabaha",
-          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (بخشنامه ۲۸۰۳۷۳/۰۱)",
+          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (مبنا: نرخ سقف ۲۳٪ منسوب به بخشنامه ۲۸۰۳۷۳/۰۱)",
           "regularMonthlyPayment": 2539342743,
           "monthlyPaymentRial": 25393427430,
           "totalPaymentRial": 1523605645530,
@@ -4960,7 +4963,7 @@
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "morabaha",
-          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (بخشنامه ۲۸۰۳۷۳/۰۱)",
+          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (مبنا: نرخ سقف ۲۳٪ منسوب به بخشنامه ۲۸۰۳۷۳/۰۱)",
           "regularMonthlyPayment": 11001599,
           "monthlyPaymentRial": 110015990,
           "totalPaymentRial": 1320191910,
@@ -5000,7 +5003,7 @@
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "morabaha",
-          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (بخشنامه ۲۸۰۳۷۳/۰۱)",
+          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (مبنا: نرخ سقف ۲۳٪ منسوب به بخشنامه ۲۸۰۳۷۳/۰۱)",
           "regularMonthlyPayment": 11001599,
           "monthlyPaymentRial": 110015990,
           "totalPaymentRial": 1320191910,
@@ -5040,7 +5043,7 @@
         "settlementPayableAmountToman": 0,
         "amortizationSchedule": [],
         "errorCode": "INVALID_PRINCIPAL",
-        "errorMessage": "مبلغ اصل وام باید حداقل ۱ تومان و عددی معتبر باشد.",
+        "errorMessage": "مبلغ اصل وام باید عدد صحیح معتبر بین ۱ تا 100,000,000,000 تومان باشد.",
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "morabaha",
@@ -5084,7 +5087,7 @@
         "settlementPayableAmountToman": 0,
         "amortizationSchedule": [],
         "errorCode": "INVALID_TERM",
-        "errorMessage": "تعداد ماه‌های بازپرداخت باید عدد صحیح مثبت باشد.",
+        "errorMessage": "تعداد ماه‌های بازپرداخت باید عدد صحیح بین ۱ تا 360 ماه باشد.",
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "morabaha",
@@ -5128,7 +5131,7 @@
         "settlementPayableAmountToman": 0,
         "amortizationSchedule": [],
         "errorCode": "INVALID_TERM",
-        "errorMessage": "تعداد ماه‌های بازپرداخت باید عدد صحیح مثبت باشد.",
+        "errorMessage": "تعداد ماه‌های بازپرداخت باید عدد صحیح بین ۱ تا 360 ماه باشد.",
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "morabaha",
@@ -5602,7 +5605,7 @@
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "morabaha",
-          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (بخشنامه ۲۸۰۳۷۳/۰۱)",
+          "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (مبنا: نرخ سقف ۲۳٪ منسوب به بخشنامه ۲۸۰۳۷۳/۰۱)",
           "regularMonthlyPayment": 7541150,
           "monthlyPaymentRial": 75411500,
           "totalPaymentRial": 3619752320,
@@ -7550,7 +7553,7 @@
           "qarzMethod": "annual_11m",
           "scheduleVerificationStatus": "verified_full_year",
           "isBankSpecificSchedule": true,
-          "calculationBasis": "قرض‌الحسنه سنتی بانک مرکزی (بخشنامه ۸۸/۲۳۳۲۹۴ — روش ۱۱ ماهه): ۱۱ قسط اصل وام در سال + ۱ قسط کارمزد سالانه در ماه اول هر سال",
+          "calculationBasis": "قرض‌الحسنه الگوی سنتی ۱۱ ماهه (۱۱ قسط اصل + ۱ قسط کارمزد سالانه بر مانده واقعی؛ منسوب به بخشنامه ۸۸/۲۳۳۲۹۴)",
           "regularMonthlyPayment": 7272727,
           "firstYearFeeInstallment": 16000000,
           "annualFeeInstallments": [
@@ -7569,7 +7572,10 @@
             "تعدیل روزشمار فاصله تاریخ پرداخت تسهیلات تا سررسید قسط اول (۳۶۵/۳۶۶ روزه)",
             "رندکردن ریالی اقساط در نرم‌افزار متمرکز بانک عامل"
           ],
-          "bankVarianceNote": "این خروجی یک برآورد ریاضی استاندارد بر اساس دوره‌های ماهانه همگن است. مبلغ نهایی درج‌شده در قرارداد بانک ممکن است به دلیل دوره تنفس تا قسط اول، محاسبه روزشمار واقعی سال ۳۶۵/۳۶۶ روزه، حق بیمه مانده بدهکار، هزینه اعتبارسنجی و کارمزد سفته الکترونیک متفاوت باشد."
+          "bankVarianceNote": "این خروجی یک برآورد ریاضی استاندارد بر اساس دوره‌های ماهانه همگن است. مبلغ نهایی درج‌شده در قرارداد بانک ممکن است به دلیل دوره تنفس تا قسط اول، محاسبه روزشمار واقعی سال ۳۶۵/۳۶۶ روزه، حق بیمه مانده بدهکار، هزینه اعتبارسنجی و کارمزد سفته الکترونیک متفاوت باشد.",
+          "uncertainties": [
+            "مبنای کارمزد سالانه در این پیاده‌سازی، مانده واقعی ثبت‌شده اصل بدهی در ابتدای هر سال است (محافظه‌کارانه؛ متن اصلی بخشنامه ۸۸/۲۳۳۲۹۴ جهت تطبیق جزئیات هنوز دریافت نشده است)."
+          ]
         }
       }
     },
@@ -7898,7 +7904,7 @@
         "settlementPayableAmountToman": 0,
         "amortizationSchedule": [],
         "errorCode": "ANNUAL_11M_PARTIAL_YEAR_UNVERIFIED",
-        "errorMessage": "روش ۱۱ ماهه (بخشنامه ۸۸/۲۳۳۲۹۴) فقط برای مضرب‌های کامل ۱۲ ماه (۱۲، ۲۴، ۳۶، ۴۸، ۶۰، ۱۲۰ ماه) تأیید شده است. برای دوره غیرمضرب ۱۲، الگوی رسمی بانک‌ها برای کارمزد دوره پایانی تأیید نشده است؛ از مضرب ۱۲ ماه یا روش اقساط مساوی ماهانه استفاده کنید.",
+        "errorMessage": "روش ۱۱ ماهه (منسوب به بخشنامه ۸۸/۲۳۳۲۹۴؛ متن اصلی در بازبینی مستقل هنوز دریافت نشده) فقط برای مضرب‌های کامل ۱۲ ماه (۱۲، ۲۴، ۳۶، ۴۸، ۶۰، ۱۲۰ ماه) ارائه شده است. برای دوره غیرمضرب ۱۲، الگوی رسمی بانک‌ها تأیید نشده است؛ از مضرب ۱۲ ماه یا روش اقساط مساوی ماهانه استفاده کنید.",
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "qarz_al_hasaneh",
@@ -8099,6 +8105,7 @@
           ],
           "bankVarianceNote": "این خروجی یک برآورد ریاضی استاندارد بر اساس دوره‌های ماهانه همگن است. مبلغ نهایی درج‌شده در قرارداد بانک ممکن است به دلیل دوره تنفس تا قسط اول، محاسبه روزشمار واقعی سال ۳۶۵/۳۶۶ روزه، حق بیمه مانده بدهکار، هزینه اعتبارسنجی و کارمزد سفته الکترونیک متفاوت باشد.",
           "uncertainties": [
+            "مبنای کارمزد سالانه در این پیاده‌سازی، مانده واقعی ثبت‌شده اصل بدهی در ابتدای هر سال است (محافظه‌کارانه؛ متن اصلی بخشنامه ۸۸/۲۳۳۲۹۴ جهت تطبیق جزئیات هنوز دریافت نشده است).",
             "برآورد نمونه غیرقراردادی: برای مدت‌های غیرمضرب ۱۲ ماه در روش ۱۱ ماهه، کارمزد دوره پایانی به‌صورت نسبی محاسبه شده و ممکن است در برخی بانک‌ها به‌صورت کامل یا متفاوت وصول شود."
           ]
         }
@@ -8310,6 +8317,7 @@
           ],
           "bankVarianceNote": "این خروجی یک برآورد ریاضی استاندارد بر اساس دوره‌های ماهانه همگن است. مبلغ نهایی درج‌شده در قرارداد بانک ممکن است به دلیل دوره تنفس تا قسط اول، محاسبه روزشمار واقعی سال ۳۶۵/۳۶۶ روزه، حق بیمه مانده بدهکار، هزینه اعتبارسنجی و کارمزد سفته الکترونیک متفاوت باشد.",
           "uncertainties": [
+            "مبنای کارمزد سالانه در این پیاده‌سازی، مانده واقعی ثبت‌شده اصل بدهی در ابتدای هر سال است (محافظه‌کارانه؛ متن اصلی بخشنامه ۸۸/۲۳۳۲۹۴ جهت تطبیق جزئیات هنوز دریافت نشده است).",
             "برآورد نمونه غیرقراردادی: برای مدت‌های غیرمضرب ۱۲ ماه در روش ۱۱ ماهه، کارمزد دوره پایانی به‌صورت نسبی محاسبه شده و ممکن است در برخی بانک‌ها به‌صورت کامل یا متفاوت وصول شود."
           ]
         }
@@ -8386,7 +8394,7 @@
         "settlementPayableAmountToman": 0,
         "amortizationSchedule": [],
         "errorCode": "INVALID_PRINCIPAL",
-        "errorMessage": "مبلغ اصل وام باید حداقل ۱ تومان و عددی معتبر باشد.",
+        "errorMessage": "مبلغ اصل وام باید عدد صحیح معتبر بین ۱ تا 100,000,000,000 تومان باشد.",
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "qarz_al_hasaneh",
@@ -9709,7 +9717,7 @@
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "morabaha",
-          "calculationBasis": "تسویه پیش از موعد عقود غیرمشارکتی (بخشنامه ۰۰/۲۵۶۰۶۸ مورخ ۱۴۰۰/۰۹/۰۴): حداقل ۹۰٪ بخشودگی سود مستتر اقساط مشمول (مدل محافظه‌کارانه: دقیقاً کف ۹۰٪)",
+          "calculationBasis": "تسویه پیش از موعد عقود غیرمشارکتی (مبنا: کف ۹۰٪ سود مستتر منسوب به بخشنامه ۰۰/۲۵۶۰۶۸؛ پیوست رسمی در بازبینی مستقل دریافت نشده)",
           "regularMonthlyPayment": 9407632,
           "monthlyPaymentRial": 94076320,
           "totalPaymentRial": 1128915870,
@@ -9870,7 +9878,7 @@
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "morabaha",
-          "calculationBasis": "تسویه پیش از موعد عقود غیرمشارکتی (بخشنامه ۰۰/۲۵۶۰۶۸ مورخ ۱۴۰۰/۰۹/۰۴): حداقل ۹۰٪ بخشودگی سود مستتر اقساط مشمول (مدل محافظه‌کارانه: دقیقاً کف ۹۰٪)",
+          "calculationBasis": "تسویه پیش از موعد عقود غیرمشارکتی (مبنا: کف ۹۰٪ سود مستتر منسوب به بخشنامه ۰۰/۲۵۶۰۶۸؛ پیوست رسمی در بازبینی مستقل دریافت نشده)",
           "regularMonthlyPayment": 9407632,
           "monthlyPaymentRial": 94076320,
           "totalPaymentRial": 1128915870,
@@ -10029,7 +10037,7 @@
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "morabaha",
-          "calculationBasis": "تسویه پیش از موعد عقود غیرمشارکتی (بخشنامه ۰۰/۲۵۶۰۶۸ مورخ ۱۴۰۰/۰۹/۰۴): حداقل ۹۰٪ بخشودگی سود مستتر اقساط مشمول (مدل محافظه‌کارانه: دقیقاً کف ۹۰٪)",
+          "calculationBasis": "تسویه پیش از موعد عقود غیرمشارکتی (مبنا: کف ۹۰٪ سود مستتر منسوب به بخشنامه ۰۰/۲۵۶۰۶۸؛ پیوست رسمی در بازبینی مستقل دریافت نشده)",
           "regularMonthlyPayment": 9407632,
           "monthlyPaymentRial": 94076320,
           "totalPaymentRial": 1128915870,
@@ -10190,7 +10198,7 @@
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "morabaha",
-          "calculationBasis": "تسویه پیش از موعد عقود غیرمشارکتی (بخشنامه ۰۰/۲۵۶۰۶۸ مورخ ۱۴۰۰/۰۹/۰۴): حداقل ۹۰٪ بخشودگی سود مستتر اقساط مشمول (مدل محافظه‌کارانه: دقیقاً کف ۹۰٪)",
+          "calculationBasis": "تسویه پیش از موعد عقود غیرمشارکتی (مبنا: کف ۹۰٪ سود مستتر منسوب به بخشنامه ۰۰/۲۵۶۰۶۸؛ پیوست رسمی در بازبینی مستقل دریافت نشده)",
           "regularMonthlyPayment": 9407632,
           "monthlyPaymentRial": 94076320,
           "totalPaymentRial": 1128915870,
@@ -10584,9 +10592,9 @@
         "monthlyPayment": 2727273,
         "firstMonthPayment": 12000000,
         "lastMonthPayment": 2727243,
-        "totalInterestToman": 66000000,
-        "totalPaymentToman": 366000000,
-        "interestToPaymentRatioPercent": 18.0327868852459,
+        "totalInterestToman": 65999995,
+        "totalPaymentToman": 365999995,
+        "interestToPaymentRatioPercent": 18.032785765475214,
         "amortizationSchedule": [
           {
             "month": 1,
@@ -11010,9 +11018,9 @@
           },
           {
             "month": 61,
-            "payment": 6000000,
+            "payment": 5999999,
             "principalPortion": 0,
-            "interestPortion": 6000000,
+            "interestPortion": 5999999,
             "remainingBalance": 149999985
           },
           {
@@ -11094,9 +11102,9 @@
           },
           {
             "month": 73,
-            "payment": 4800000,
+            "payment": 4799999,
             "principalPortion": 0,
-            "interestPortion": 4800000,
+            "interestPortion": 4799999,
             "remainingBalance": 119999982
           },
           {
@@ -11178,9 +11186,9 @@
           },
           {
             "month": 85,
-            "payment": 3600000,
+            "payment": 3599999,
             "principalPortion": 0,
-            "interestPortion": 3600000,
+            "interestPortion": 3599999,
             "remainingBalance": 89999979
           },
           {
@@ -11262,9 +11270,9 @@
           },
           {
             "month": 97,
-            "payment": 2400000,
+            "payment": 2399999,
             "principalPortion": 0,
-            "interestPortion": 2400000,
+            "interestPortion": 2399999,
             "remainingBalance": 59999976
           },
           {
@@ -11346,9 +11354,9 @@
           },
           {
             "month": 109,
-            "payment": 1200000,
+            "payment": 1199999,
             "principalPortion": 0,
-            "interestPortion": 1200000,
+            "interestPortion": 1199999,
             "remainingBalance": 29999973
           },
           {
@@ -11444,14 +11452,14 @@
             9600000,
             8400000,
             7200000,
-            6000000,
-            4800000,
-            3600000,
-            2400000,
-            1200000
+            5999999,
+            4799999,
+            3599999,
+            2399999,
+            1199999
           ],
           "monthlyPaymentRial": 27272730,
-          "totalPaymentRial": 3660000000,
+          "totalPaymentRial": 3659999950,
           "excludedCharges": [
             "بیمه عمر مانده بدهکار (محاسبه بر اساس سن و مدت تسهیلات)",
             "هزینه اعتبارسنجی بانکی (مرآت / رتبه‌بندی اعتباری ایران)",
@@ -11461,16 +11469,17 @@
           ],
           "bankVarianceNote": "این خروجی یک برآورد ریاضی استاندارد بر اساس دوره‌های ماهانه همگن است. مبلغ نهایی درج‌شده در قرارداد بانک ممکن است به دلیل دوره تنفس تا قسط اول، محاسبه روزشمار واقعی سال ۳۶۵/۳۶۶ روزه، حق بیمه مانده بدهکار، هزینه اعتبارسنجی و کارمزد سفته الکترونیک متفاوت باشد.",
           "uncertainties": [
+            "مبنای کارمزد سالانه در این پیاده‌سازی، مانده واقعی ثبت‌شده اصل بدهی در ابتدای هر سال است (محافظه‌کارانه؛ متن اصلی بخشنامه ۸۸/۲۳۳۲۹۴ جهت تطبیق جزئیات هنوز دریافت نشده است).",
             "کارمزد سال جاری که در ماه اول آن سال وصول شده در این برآورد مسترد نشده است؛ استرداد یا تخفیف نسبی آن تابع رویه داخلی بانک است."
           ]
         },
-        "earlySettlementDiscountToman": 54000000,
+        "earlySettlementDiscountToman": 53999995,
         "settlementPayableAmountToman": 269999997,
         "earlySettlementBreakdown": {
-          "originalScheduledTotalToman": 366000000,
+          "originalScheduledTotalToman": 365999995,
           "remainingPrincipalToman": 269999997,
-          "futureScheduledInterestOrFeeToman": 54000000,
-          "rebateOrWaiverToman": 54000000,
+          "futureScheduledInterestOrFeeToman": 53999995,
+          "rebateOrWaiverToman": 53999995,
           "rebateKind": "qarz_future_fees_waiver",
           "retainedFutureInterestOrFeeToman": 0,
           "alreadyCollectedCurrentPeriodFeeToman": 12000000,
@@ -11523,7 +11532,7 @@
         "settlementPayableAmountToman": 0,
         "amortizationSchedule": [],
         "errorCode": "ANNUAL_11M_PARTIAL_YEAR_UNVERIFIED",
-        "errorMessage": "روش ۱۱ ماهه (بخشنامه ۸۸/۲۳۳۲۹۴) فقط برای مضرب‌های کامل ۱۲ ماه (۱۲، ۲۴، ۳۶، ۴۸، ۶۰، ۱۲۰ ماه) تأیید شده است. برای دوره غیرمضرب ۱۲، الگوی رسمی بانک‌ها برای کارمزد دوره پایانی تأیید نشده است؛ از مضرب ۱۲ ماه یا روش اقساط مساوی ماهانه استفاده کنید.",
+        "errorMessage": "روش ۱۱ ماهه (منسوب به بخشنامه ۸۸/۲۳۳۲۹۴؛ متن اصلی در بازبینی مستقل هنوز دریافت نشده) فقط برای مضرب‌های کامل ۱۲ ماه (۱۲، ۲۴، ۳۶، ۴۸، ۶۰، ۱۲۰ ماه) ارائه شده است. برای دوره غیرمضرب ۱۲، الگوی رسمی بانک‌ها تأیید نشده است؛ از مضرب ۱۲ ماه یا روش اقساط مساوی ماهانه استفاده کنید.",
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "qarz_al_hasaneh",
@@ -11623,7 +11632,7 @@
         "settlementPayableAmountToman": 0,
         "amortizationSchedule": [],
         "errorCode": "INVALID_SETTLED_MONTH",
-        "errorMessage": "محاسبه تسویه پیش از موعد نیازمند دوره بازپرداخت حداقل ۲ ماهه است.",
+        "errorMessage": "محاسبه تسویه پیش از موعد نیازمند دوره بازپرداخت صحیح بین ۲ تا 360 ماه است.",
         "estimateMeta": {
           "isEstimate": true,
           "contractType": "morabaha",
@@ -12126,9 +12135,9 @@
         "monthlyPayment": 2727273,
         "firstMonthPayment": 12000000,
         "lastMonthPayment": 2727243,
-        "totalInterestToman": 66000000,
-        "totalPaymentToman": 366000000,
-        "interestToPaymentRatioPercent": 18.0327868852459,
+        "totalInterestToman": 65999995,
+        "totalPaymentToman": 365999995,
+        "interestToPaymentRatioPercent": 18.032785765475214,
         "amortizationSchedule": [
           {
             "month": 1,
@@ -12552,9 +12561,9 @@
           },
           {
             "month": 61,
-            "payment": 6000000,
+            "payment": 5999999,
             "principalPortion": 0,
-            "interestPortion": 6000000,
+            "interestPortion": 5999999,
             "remainingBalance": 149999985
           },
           {
@@ -12636,9 +12645,9 @@
           },
           {
             "month": 73,
-            "payment": 4800000,
+            "payment": 4799999,
             "principalPortion": 0,
-            "interestPortion": 4800000,
+            "interestPortion": 4799999,
             "remainingBalance": 119999982
           },
           {
@@ -12720,9 +12729,9 @@
           },
           {
             "month": 85,
-            "payment": 3600000,
+            "payment": 3599999,
             "principalPortion": 0,
-            "interestPortion": 3600000,
+            "interestPortion": 3599999,
             "remainingBalance": 89999979
           },
           {
@@ -12804,9 +12813,9 @@
           },
           {
             "month": 97,
-            "payment": 2400000,
+            "payment": 2399999,
             "principalPortion": 0,
-            "interestPortion": 2400000,
+            "interestPortion": 2399999,
             "remainingBalance": 59999976
           },
           {
@@ -12888,9 +12897,9 @@
           },
           {
             "month": 109,
-            "payment": 1200000,
+            "payment": 1199999,
             "principalPortion": 0,
-            "interestPortion": 1200000,
+            "interestPortion": 1199999,
             "remainingBalance": 29999973
           },
           {
@@ -12977,7 +12986,7 @@
           "qarzMethod": "annual_11m",
           "scheduleVerificationStatus": "verified_full_year",
           "isBankSpecificSchedule": true,
-          "calculationBasis": "قرض‌الحسنه سنتی بانک مرکزی (بخشنامه ۸۸/۲۳۳۲۹۴ — روش ۱۱ ماهه): ۱۱ قسط اصل وام در سال + ۱ قسط کارمزد سالانه در ماه اول هر سال",
+          "calculationBasis": "قرض‌الحسنه الگوی سنتی ۱۱ ماهه (۱۱ قسط اصل + ۱ قسط کارمزد سالانه بر مانده واقعی؛ منسوب به بخشنامه ۸۸/۲۳۳۲۹۴)",
           "regularMonthlyPayment": 2727273,
           "firstYearFeeInstallment": 12000000,
           "annualFeeInstallments": [
@@ -12986,14 +12995,14 @@
             9600000,
             8400000,
             7200000,
-            6000000,
-            4800000,
-            3600000,
-            2400000,
-            1200000
+            5999999,
+            4799999,
+            3599999,
+            2399999,
+            1199999
           ],
           "monthlyPaymentRial": 27272730,
-          "totalPaymentRial": 3660000000,
+          "totalPaymentRial": 3659999950,
           "excludedCharges": [
             "بیمه عمر مانده بدهکار (محاسبه بر اساس سن و مدت تسهیلات)",
             "هزینه اعتبارسنجی بانکی (مرآت / رتبه‌بندی اعتباری ایران)",
@@ -13002,6 +13011,9 @@
             "رندکردن ریالی اقساط در نرم‌افزار متمرکز بانک عامل"
           ],
           "bankVarianceNote": "این خروجی یک برآورد ریاضی استاندارد بر اساس دوره‌های ماهانه همگن است. مبلغ نهایی درج‌شده در قرارداد بانک ممکن است به دلیل دوره تنفس تا قسط اول، محاسبه روزشمار واقعی سال ۳۶۵/۳۶۶ روزه، حق بیمه مانده بدهکار، هزینه اعتبارسنجی و کارمزد سفته الکترونیک متفاوت باشد.",
+          "uncertainties": [
+            "مبنای کارمزد سالانه در این پیاده‌سازی، مانده واقعی ثبت‌شده اصل بدهی در ابتدای هر سال است (محافظه‌کارانه؛ متن اصلی بخشنامه ۸۸/۲۳۳۲۹۴ جهت تطبیق جزئیات هنوز دریافت نشده است)."
+          ],
           "contractCount": 1
         }
       }
@@ -13907,9 +13919,9 @@
         "monthlyPayment": 3181818,
         "firstMonthPayment": 14000000,
         "lastMonthPayment": 3181838,
-        "totalInterestToman": 77000000,
-        "totalPaymentToman": 427000000,
-        "interestToPaymentRatioPercent": 18.0327868852459,
+        "totalInterestToman": 77000003,
+        "totalPaymentToman": 427000003,
+        "interestToPaymentRatioPercent": 18.03278746112796,
         "amortizationSchedule": [
           {
             "month": 1,
@@ -14501,9 +14513,9 @@
           },
           {
             "month": 85,
-            "payment": 4200000,
+            "payment": 4200001,
             "principalPortion": 0,
-            "interestPortion": 4200000,
+            "interestPortion": 4200001,
             "remainingBalance": 105000014
           },
           {
@@ -14585,9 +14597,9 @@
           },
           {
             "month": 97,
-            "payment": 2800000,
+            "payment": 2800001,
             "principalPortion": 0,
-            "interestPortion": 2800000,
+            "interestPortion": 2800001,
             "remainingBalance": 70000016
           },
           {
@@ -14669,9 +14681,9 @@
           },
           {
             "month": 109,
-            "payment": 1400000,
+            "payment": 1400001,
             "principalPortion": 0,
-            "interestPortion": 1400000,
+            "interestPortion": 1400001,
             "remainingBalance": 35000018
           },
           {
@@ -14758,7 +14770,7 @@
           "qarzMethod": "annual_11m",
           "scheduleVerificationStatus": "verified_full_year",
           "isBankSpecificSchedule": true,
-          "calculationBasis": "قرض‌الحسنه سنتی بانک مرکزی (بخشنامه ۸۸/۲۳۳۲۹۴ — روش ۱۱ ماهه): ۱۱ قسط اصل وام در سال + ۱ قسط کارمزد سالانه در ماه اول هر سال",
+          "calculationBasis": "قرض‌الحسنه الگوی سنتی ۱۱ ماهه (۱۱ قسط اصل + ۱ قسط کارمزد سالانه بر مانده واقعی؛ منسوب به بخشنامه ۸۸/۲۳۳۲۹۴)",
           "regularMonthlyPayment": 3181818,
           "firstYearFeeInstallment": 14000000,
           "annualFeeInstallments": [
@@ -14769,12 +14781,12 @@
             8400000,
             7000000,
             5600000,
-            4200000,
-            2800000,
-            1400000
+            4200001,
+            2800001,
+            1400001
           ],
           "monthlyPaymentRial": 31818180,
-          "totalPaymentRial": 4270000000,
+          "totalPaymentRial": 4270000030,
           "excludedCharges": [
             "بیمه عمر مانده بدهکار (محاسبه بر اساس سن و مدت تسهیلات)",
             "هزینه اعتبارسنجی بانکی (مرآت / رتبه‌بندی اعتباری ایران)",
@@ -14783,6 +14795,9 @@
             "رندکردن ریالی اقساط در نرم‌افزار متمرکز بانک عامل"
           ],
           "bankVarianceNote": "این خروجی یک برآورد ریاضی استاندارد بر اساس دوره‌های ماهانه همگن است. مبلغ نهایی درج‌شده در قرارداد بانک ممکن است به دلیل دوره تنفس تا قسط اول، محاسبه روزشمار واقعی سال ۳۶۵/۳۶۶ روزه، حق بیمه مانده بدهکار، هزینه اعتبارسنجی و کارمزد سفته الکترونیک متفاوت باشد.",
+          "uncertainties": [
+            "مبنای کارمزد سالانه در این پیاده‌سازی، مانده واقعی ثبت‌شده اصل بدهی در ابتدای هر سال است (محافظه‌کارانه؛ متن اصلی بخشنامه ۸۸/۲۳۳۲۹۴ جهت تطبیق جزئیات هنوز دریافت نشده است)."
+          ],
           "contractCount": 1
         }
       }
@@ -15688,9 +15703,9 @@
         "monthlyPayment": 5454546,
         "firstMonthPayment": 24000000,
         "lastMonthPayment": 5454486,
-        "totalInterestToman": 132000000,
-        "totalPaymentToman": 732000000,
-        "interestToPaymentRatioPercent": 18.0327868852459,
+        "totalInterestToman": 131999990,
+        "totalPaymentToman": 731999990,
+        "interestToPaymentRatioPercent": 18.032785765475214,
         "amortizationSchedule": [
           {
             "month": 1,
@@ -16114,9 +16129,9 @@
           },
           {
             "month": 61,
-            "payment": 12000000,
+            "payment": 11999998,
             "principalPortion": 0,
-            "interestPortion": 12000000,
+            "interestPortion": 11999998,
             "remainingBalance": 299999970
           },
           {
@@ -16198,9 +16213,9 @@
           },
           {
             "month": 73,
-            "payment": 9600000,
+            "payment": 9599998,
             "principalPortion": 0,
-            "interestPortion": 9600000,
+            "interestPortion": 9599998,
             "remainingBalance": 239999964
           },
           {
@@ -16282,9 +16297,9 @@
           },
           {
             "month": 85,
-            "payment": 7200000,
+            "payment": 7199998,
             "principalPortion": 0,
-            "interestPortion": 7200000,
+            "interestPortion": 7199998,
             "remainingBalance": 179999958
           },
           {
@@ -16366,9 +16381,9 @@
           },
           {
             "month": 97,
-            "payment": 4800000,
+            "payment": 4799998,
             "principalPortion": 0,
-            "interestPortion": 4800000,
+            "interestPortion": 4799998,
             "remainingBalance": 119999952
           },
           {
@@ -16450,9 +16465,9 @@
           },
           {
             "month": 109,
-            "payment": 2400000,
+            "payment": 2399998,
             "principalPortion": 0,
-            "interestPortion": 2400000,
+            "interestPortion": 2399998,
             "remainingBalance": 59999946
           },
           {
@@ -16539,7 +16554,7 @@
           "qarzMethod": "annual_11m",
           "scheduleVerificationStatus": "verified_full_year",
           "isBankSpecificSchedule": true,
-          "calculationBasis": "قرض‌الحسنه سنتی بانک مرکزی (بخشنامه ۸۸/۲۳۳۲۹۴ — روش ۱۱ ماهه): ۱۱ قسط اصل وام در سال + ۱ قسط کارمزد سالانه در ماه اول هر سال (تجمیع ۲ قرارداد مستقل زوج و زوجه)",
+          "calculationBasis": "قرض‌الحسنه الگوی سنتی ۱۱ ماهه (۱۱ قسط اصل + ۱ قسط کارمزد سالانه بر مانده واقعی؛ منسوب به بخشنامه ۸۸/۲۳۳۲۹۴) (تجمیع ۲ قرارداد مستقل زوج و زوجه)",
           "regularMonthlyPayment": 5454546,
           "firstYearFeeInstallment": 24000000,
           "annualFeeInstallments": [
@@ -16548,14 +16563,14 @@
             19200000,
             16800000,
             14400000,
-            12000000,
-            9600000,
-            7200000,
-            4800000,
-            2400000
+            11999998,
+            9599998,
+            7199998,
+            4799998,
+            2399998
           ],
           "monthlyPaymentRial": 54545460,
-          "totalPaymentRial": 7320000000,
+          "totalPaymentRial": 7319999900,
           "excludedCharges": [
             "بیمه عمر مانده بدهکار (محاسبه بر اساس سن و مدت تسهیلات)",
             "هزینه اعتبارسنجی بانکی (مرآت / رتبه‌بندی اعتباری ایران)",
@@ -16564,6 +16579,9 @@
             "رندکردن ریالی اقساط در نرم‌افزار متمرکز بانک عامل"
           ],
           "bankVarianceNote": "این خروجی یک برآورد ریاضی استاندارد بر اساس دوره‌های ماهانه همگن است. مبلغ نهایی درج‌شده در قرارداد بانک ممکن است به دلیل دوره تنفس تا قسط اول، محاسبه روزشمار واقعی سال ۳۶۵/۳۶۶ روزه، حق بیمه مانده بدهکار، هزینه اعتبارسنجی و کارمزد سفته الکترونیک متفاوت باشد.",
+          "uncertainties": [
+            "مبنای کارمزد سالانه در این پیاده‌سازی، مانده واقعی ثبت‌شده اصل بدهی در ابتدای هر سال است (محافظه‌کارانه؛ متن اصلی بخشنامه ۸۸/۲۳۳۲۹۴ جهت تطبیق جزئیات هنوز دریافت نشده است)."
+          ],
           "contractCount": 2
         }
       }
@@ -17469,9 +17487,9 @@
         "monthlyPayment": 6363636,
         "firstMonthPayment": 28000000,
         "lastMonthPayment": 6363676,
-        "totalInterestToman": 154000000,
-        "totalPaymentToman": 854000000,
-        "interestToPaymentRatioPercent": 18.0327868852459,
+        "totalInterestToman": 154000006,
+        "totalPaymentToman": 854000006,
+        "interestToPaymentRatioPercent": 18.03278746112796,
         "amortizationSchedule": [
           {
             "month": 1,
@@ -18063,9 +18081,9 @@
           },
           {
             "month": 85,
-            "payment": 8400000,
+            "payment": 8400002,
             "principalPortion": 0,
-            "interestPortion": 8400000,
+            "interestPortion": 8400002,
             "remainingBalance": 210000028
           },
           {
@@ -18147,9 +18165,9 @@
           },
           {
             "month": 97,
-            "payment": 5600000,
+            "payment": 5600002,
             "principalPortion": 0,
-            "interestPortion": 5600000,
+            "interestPortion": 5600002,
             "remainingBalance": 140000032
           },
           {
@@ -18231,9 +18249,9 @@
           },
           {
             "month": 109,
-            "payment": 2800000,
+            "payment": 2800002,
             "principalPortion": 0,
-            "interestPortion": 2800000,
+            "interestPortion": 2800002,
             "remainingBalance": 70000036
           },
           {
@@ -18320,7 +18338,7 @@
           "qarzMethod": "annual_11m",
           "scheduleVerificationStatus": "verified_full_year",
           "isBankSpecificSchedule": true,
-          "calculationBasis": "قرض‌الحسنه سنتی بانک مرکزی (بخشنامه ۸۸/۲۳۳۲۹۴ — روش ۱۱ ماهه): ۱۱ قسط اصل وام در سال + ۱ قسط کارمزد سالانه در ماه اول هر سال (تجمیع ۲ قرارداد مستقل زوج و زوجه)",
+          "calculationBasis": "قرض‌الحسنه الگوی سنتی ۱۱ ماهه (۱۱ قسط اصل + ۱ قسط کارمزد سالانه بر مانده واقعی؛ منسوب به بخشنامه ۸۸/۲۳۳۲۹۴) (تجمیع ۲ قرارداد مستقل زوج و زوجه)",
           "regularMonthlyPayment": 6363636,
           "firstYearFeeInstallment": 28000000,
           "annualFeeInstallments": [
@@ -18331,12 +18349,12 @@
             16800000,
             14000000,
             11200000,
-            8400000,
-            5600000,
-            2800000
+            8400002,
+            5600002,
+            2800002
           ],
           "monthlyPaymentRial": 63636360,
-          "totalPaymentRial": 8540000000,
+          "totalPaymentRial": 8540000060,
           "excludedCharges": [
             "بیمه عمر مانده بدهکار (محاسبه بر اساس سن و مدت تسهیلات)",
             "هزینه اعتبارسنجی بانکی (مرآت / رتبه‌بندی اعتباری ایران)",
@@ -18345,6 +18363,9 @@
             "رندکردن ریالی اقساط در نرم‌افزار متمرکز بانک عامل"
           ],
           "bankVarianceNote": "این خروجی یک برآورد ریاضی استاندارد بر اساس دوره‌های ماهانه همگن است. مبلغ نهایی درج‌شده در قرارداد بانک ممکن است به دلیل دوره تنفس تا قسط اول، محاسبه روزشمار واقعی سال ۳۶۵/۳۶۶ روزه، حق بیمه مانده بدهکار، هزینه اعتبارسنجی و کارمزد سفته الکترونیک متفاوت باشد.",
+          "uncertainties": [
+            "مبنای کارمزد سالانه در این پیاده‌سازی، مانده واقعی ثبت‌شده اصل بدهی در ابتدای هر سال است (محافظه‌کارانه؛ متن اصلی بخشنامه ۸۸/۲۳۳۲۹۴ جهت تطبیق جزئیات هنوز دریافت نشده است)."
+          ],
           "contractCount": 2
         }
       }
@@ -19250,9 +19271,9 @@
         "monthlyPayment": 5454545,
         "firstMonthPayment": 24000000,
         "lastMonthPayment": 5454595,
-        "totalInterestToman": 132000000,
-        "totalPaymentToman": 732000000,
-        "interestToPaymentRatioPercent": 18.0327868852459,
+        "totalInterestToman": 132000009,
+        "totalPaymentToman": 732000009,
+        "interestToPaymentRatioPercent": 18.032787893039494,
         "amortizationSchedule": [
           {
             "month": 1,
@@ -19508,9 +19529,9 @@
           },
           {
             "month": 37,
-            "payment": 16800000,
+            "payment": 16800001,
             "principalPortion": 0,
-            "interestPortion": 16800000,
+            "interestPortion": 16800001,
             "remainingBalance": 420000015
           },
           {
@@ -19592,9 +19613,9 @@
           },
           {
             "month": 49,
-            "payment": 14400000,
+            "payment": 14400001,
             "principalPortion": 0,
-            "interestPortion": 14400000,
+            "interestPortion": 14400001,
             "remainingBalance": 360000020
           },
           {
@@ -19676,9 +19697,9 @@
           },
           {
             "month": 61,
-            "payment": 12000000,
+            "payment": 12000001,
             "principalPortion": 0,
-            "interestPortion": 12000000,
+            "interestPortion": 12000001,
             "remainingBalance": 300000025
           },
           {
@@ -19760,9 +19781,9 @@
           },
           {
             "month": 73,
-            "payment": 9600000,
+            "payment": 9600001,
             "principalPortion": 0,
-            "interestPortion": 9600000,
+            "interestPortion": 9600001,
             "remainingBalance": 240000030
           },
           {
@@ -19844,9 +19865,9 @@
           },
           {
             "month": 85,
-            "payment": 7200000,
+            "payment": 7200001,
             "principalPortion": 0,
-            "interestPortion": 7200000,
+            "interestPortion": 7200001,
             "remainingBalance": 180000035
           },
           {
@@ -19928,9 +19949,9 @@
           },
           {
             "month": 97,
-            "payment": 4800000,
+            "payment": 4800002,
             "principalPortion": 0,
-            "interestPortion": 4800000,
+            "interestPortion": 4800002,
             "remainingBalance": 120000040
           },
           {
@@ -20012,9 +20033,9 @@
           },
           {
             "month": 109,
-            "payment": 2400000,
+            "payment": 2400002,
             "principalPortion": 0,
-            "interestPortion": 2400000,
+            "interestPortion": 2400002,
             "remainingBalance": 60000045
           },
           {
@@ -20101,23 +20122,23 @@
           "qarzMethod": "annual_11m",
           "scheduleVerificationStatus": "verified_full_year",
           "isBankSpecificSchedule": true,
-          "calculationBasis": "قرض‌الحسنه سنتی بانک مرکزی (بخشنامه ۸۸/۲۳۳۲۹۴ — روش ۱۱ ماهه): ۱۱ قسط اصل وام در سال + ۱ قسط کارمزد سالانه در ماه اول هر سال",
+          "calculationBasis": "قرض‌الحسنه الگوی سنتی ۱۱ ماهه (۱۱ قسط اصل + ۱ قسط کارمزد سالانه بر مانده واقعی؛ منسوب به بخشنامه ۸۸/۲۳۳۲۹۴)",
           "regularMonthlyPayment": 5454545,
           "firstYearFeeInstallment": 24000000,
           "annualFeeInstallments": [
             24000000,
             21600000,
             19200000,
-            16800000,
-            14400000,
-            12000000,
-            9600000,
-            7200000,
-            4800000,
-            2400000
+            16800001,
+            14400001,
+            12000001,
+            9600001,
+            7200001,
+            4800002,
+            2400002
           ],
           "monthlyPaymentRial": 54545450,
-          "totalPaymentRial": 7320000000,
+          "totalPaymentRial": 7320000090,
           "excludedCharges": [
             "بیمه عمر مانده بدهکار (محاسبه بر اساس سن و مدت تسهیلات)",
             "هزینه اعتبارسنجی بانکی (مرآت / رتبه‌بندی اعتباری ایران)",
@@ -20126,6 +20147,9 @@
             "رندکردن ریالی اقساط در نرم‌افزار متمرکز بانک عامل"
           ],
           "bankVarianceNote": "این خروجی یک برآورد ریاضی استاندارد بر اساس دوره‌های ماهانه همگن است. مبلغ نهایی درج‌شده در قرارداد بانک ممکن است به دلیل دوره تنفس تا قسط اول، محاسبه روزشمار واقعی سال ۳۶۵/۳۶۶ روزه، حق بیمه مانده بدهکار، هزینه اعتبارسنجی و کارمزد سفته الکترونیک متفاوت باشد.",
+          "uncertainties": [
+            "مبنای کارمزد سالانه در این پیاده‌سازی، مانده واقعی ثبت‌شده اصل بدهی در ابتدای هر سال است (محافظه‌کارانه؛ متن اصلی بخشنامه ۸۸/۲۳۳۲۹۴ جهت تطبیق جزئیات هنوز دریافت نشده است)."
+          ],
           "contractCount": 1
         }
       }
@@ -21031,9 +21055,9 @@
         "monthlyPayment": 6363636,
         "firstMonthPayment": 28000000,
         "lastMonthPayment": 6363676,
-        "totalInterestToman": 154000000,
-        "totalPaymentToman": 854000000,
-        "interestToPaymentRatioPercent": 18.0327868852459,
+        "totalInterestToman": 154000006,
+        "totalPaymentToman": 854000006,
+        "interestToPaymentRatioPercent": 18.03278746112796,
         "amortizationSchedule": [
           {
             "month": 1,
@@ -21373,9 +21397,9 @@
           },
           {
             "month": 49,
-            "payment": 16800000,
+            "payment": 16800001,
             "principalPortion": 0,
-            "interestPortion": 16800000,
+            "interestPortion": 16800001,
             "remainingBalance": 420000016
           },
           {
@@ -21457,9 +21481,9 @@
           },
           {
             "month": 61,
-            "payment": 14000000,
+            "payment": 14000001,
             "principalPortion": 0,
-            "interestPortion": 14000000,
+            "interestPortion": 14000001,
             "remainingBalance": 350000020
           },
           {
@@ -21541,9 +21565,9 @@
           },
           {
             "month": 73,
-            "payment": 11200000,
+            "payment": 11200001,
             "principalPortion": 0,
-            "interestPortion": 11200000,
+            "interestPortion": 11200001,
             "remainingBalance": 280000024
           },
           {
@@ -21625,9 +21649,9 @@
           },
           {
             "month": 85,
-            "payment": 8400000,
+            "payment": 8400001,
             "principalPortion": 0,
-            "interestPortion": 8400000,
+            "interestPortion": 8400001,
             "remainingBalance": 210000028
           },
           {
@@ -21709,9 +21733,9 @@
           },
           {
             "month": 97,
-            "payment": 5600000,
+            "payment": 5600001,
             "principalPortion": 0,
-            "interestPortion": 5600000,
+            "interestPortion": 5600001,
             "remainingBalance": 140000032
           },
           {
@@ -21793,9 +21817,9 @@
           },
           {
             "month": 109,
-            "payment": 2800000,
+            "payment": 2800001,
             "principalPortion": 0,
-            "interestPortion": 2800000,
+            "interestPortion": 2800001,
             "remainingBalance": 70000036
           },
           {
@@ -21882,7 +21906,7 @@
           "qarzMethod": "annual_11m",
           "scheduleVerificationStatus": "verified_full_year",
           "isBankSpecificSchedule": true,
-          "calculationBasis": "قرض‌الحسنه سنتی بانک مرکزی (بخشنامه ۸۸/۲۳۳۲۹۴ — روش ۱۱ ماهه): ۱۱ قسط اصل وام در سال + ۱ قسط کارمزد سالانه در ماه اول هر سال",
+          "calculationBasis": "قرض‌الحسنه الگوی سنتی ۱۱ ماهه (۱۱ قسط اصل + ۱ قسط کارمزد سالانه بر مانده واقعی؛ منسوب به بخشنامه ۸۸/۲۳۳۲۹۴)",
           "regularMonthlyPayment": 6363636,
           "firstYearFeeInstallment": 28000000,
           "annualFeeInstallments": [
@@ -21890,15 +21914,15 @@
             25200000,
             22400000,
             19600000,
-            16800000,
-            14000000,
-            11200000,
-            8400000,
-            5600000,
-            2800000
+            16800001,
+            14000001,
+            11200001,
+            8400001,
+            5600001,
+            2800001
           ],
           "monthlyPaymentRial": 63636360,
-          "totalPaymentRial": 8540000000,
+          "totalPaymentRial": 8540000060,
           "excludedCharges": [
             "بیمه عمر مانده بدهکار (محاسبه بر اساس سن و مدت تسهیلات)",
             "هزینه اعتبارسنجی بانکی (مرآت / رتبه‌بندی اعتباری ایران)",
@@ -21907,6 +21931,9 @@
             "رندکردن ریالی اقساط در نرم‌افزار متمرکز بانک عامل"
           ],
           "bankVarianceNote": "این خروجی یک برآورد ریاضی استاندارد بر اساس دوره‌های ماهانه همگن است. مبلغ نهایی درج‌شده در قرارداد بانک ممکن است به دلیل دوره تنفس تا قسط اول، محاسبه روزشمار واقعی سال ۳۶۵/۳۶۶ روزه، حق بیمه مانده بدهکار، هزینه اعتبارسنجی و کارمزد سفته الکترونیک متفاوت باشد.",
+          "uncertainties": [
+            "مبنای کارمزد سالانه در این پیاده‌سازی، مانده واقعی ثبت‌شده اصل بدهی در ابتدای هر سال است (محافظه‌کارانه؛ متن اصلی بخشنامه ۸۸/۲۳۳۲۹۴ جهت تطبیق جزئیات هنوز دریافت نشده است)."
+          ],
           "contractCount": 1
         }
       }
@@ -22905,7 +22932,7 @@
           "estimateMeta": {
             "isEstimate": true,
             "contractType": "morabaha",
-            "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (بخشنامه ۲۸۰۳۷۳/۰۱)",
+            "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (مبنا: نرخ سقف ۲۳٪ منسوب به بخشنامه ۲۸۰۳۷۳/۰۱)",
             "regularMonthlyPayment": 9407632,
             "monthlyPaymentRial": 94076320,
             "totalPaymentRial": 1128915870,
@@ -22944,7 +22971,7 @@
           "estimateMeta": {
             "isEstimate": true,
             "contractType": "morabaha",
-            "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (بخشنامه ۲۸۰۳۷۳/۰۱)",
+            "calculationBasis": "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (مبنا: نرخ سقف ۲۳٪ منسوب به بخشنامه ۲۸۰۳۷۳/۰۱)",
             "regularMonthlyPayment": 10845719,
             "monthlyPaymentRial": 108457190,
             "totalPaymentRial": 3904458660,
@@ -22977,9 +23004,9 @@
           "monthlyPayment": 6363636,
           "firstMonthPayment": 28000000,
           "lastMonthPayment": 6363676,
-          "totalInterestToman": 154000000,
-          "totalPaymentToman": 854000000,
-          "interestToPaymentRatioPercent": 18.0327868852459,
+          "totalInterestToman": 154000006,
+          "totalPaymentToman": 854000006,
+          "interestToPaymentRatioPercent": 18.03278746112796,
           "amortizationSchedule": [
             {
               "month": 1,
@@ -23571,9 +23598,9 @@
             },
             {
               "month": 85,
-              "payment": 8400000,
+              "payment": 8400002,
               "principalPortion": 0,
-              "interestPortion": 8400000,
+              "interestPortion": 8400002,
               "remainingBalance": 210000028
             },
             {
@@ -23655,9 +23682,9 @@
             },
             {
               "month": 97,
-              "payment": 5600000,
+              "payment": 5600002,
               "principalPortion": 0,
-              "interestPortion": 5600000,
+              "interestPortion": 5600002,
               "remainingBalance": 140000032
             },
             {
@@ -23739,9 +23766,9 @@
             },
             {
               "month": 109,
-              "payment": 2800000,
+              "payment": 2800002,
               "principalPortion": 0,
-              "interestPortion": 2800000,
+              "interestPortion": 2800002,
               "remainingBalance": 70000036
             },
             {
@@ -23828,7 +23855,7 @@
             "qarzMethod": "annual_11m",
             "scheduleVerificationStatus": "verified_full_year",
             "isBankSpecificSchedule": true,
-            "calculationBasis": "قرض‌الحسنه سنتی بانک مرکزی (بخشنامه ۸۸/۲۳۳۲۹۴ — روش ۱۱ ماهه): ۱۱ قسط اصل وام در سال + ۱ قسط کارمزد سالانه در ماه اول هر سال (تجمیع ۲ قرارداد مستقل زوج و زوجه)",
+            "calculationBasis": "قرض‌الحسنه الگوی سنتی ۱۱ ماهه (۱۱ قسط اصل + ۱ قسط کارمزد سالانه بر مانده واقعی؛ منسوب به بخشنامه ۸۸/۲۳۳۲۹۴) (تجمیع ۲ قرارداد مستقل زوج و زوجه)",
             "regularMonthlyPayment": 6363636,
             "firstYearFeeInstallment": 28000000,
             "annualFeeInstallments": [
@@ -23839,12 +23866,12 @@
               16800000,
               14000000,
               11200000,
-              8400000,
-              5600000,
-              2800000
+              8400002,
+              5600002,
+              2800002
             ],
             "monthlyPaymentRial": 63636360,
-            "totalPaymentRial": 8540000000,
+            "totalPaymentRial": 8540000060,
             "excludedCharges": [
               "بیمه عمر مانده بدهکار (محاسبه بر اساس سن و مدت تسهیلات)",
               "هزینه اعتبارسنجی بانکی (مرآت / رتبه‌بندی اعتباری ایران)",
@@ -23853,6 +23880,9 @@
               "رندکردن ریالی اقساط در نرم‌افزار متمرکز بانک عامل"
             ],
             "bankVarianceNote": "این خروجی یک برآورد ریاضی استاندارد بر اساس دوره‌های ماهانه همگن است. مبلغ نهایی درج‌شده در قرارداد بانک ممکن است به دلیل دوره تنفس تا قسط اول، محاسبه روزشمار واقعی سال ۳۶۵/۳۶۶ روزه، حق بیمه مانده بدهکار، هزینه اعتبارسنجی و کارمزد سفته الکترونیک متفاوت باشد.",
+            "uncertainties": [
+              "مبنای کارمزد سالانه در این پیاده‌سازی، مانده واقعی ثبت‌شده اصل بدهی در ابتدای هر سال است (محافظه‌کارانه؛ متن اصلی بخشنامه ۸۸/۲۳۳۲۹۴ جهت تطبیق جزئیات هنوز دریافت نشده است)."
+            ],
             "contractCount": 2
           }
         }
@@ -23865,7 +23895,7 @@
       "status": 422,
       "response": {
         "success": false,
-        "error": "روش ۱۱ ماهه (بخشنامه ۸۸/۲۳۳۲۹۴) فقط برای مضرب‌های کامل ۱۲ ماه (۱۲، ۲۴، ۳۶، ۴۸، ۶۰، ۱۲۰ ماه) تأیید شده است. برای دوره غیرمضرب ۱۲، الگوی رسمی بانک‌ها برای کارمزد دوره پایانی تأیید نشده است؛ از مضرب ۱۲ ماه یا روش اقساط مساوی ماهانه استفاده کنید.",
+        "error": "روش ۱۱ ماهه (منسوب به بخشنامه ۸۸/۲۳۳۲۹۴؛ متن اصلی در بازبینی مستقل هنوز دریافت نشده) فقط برای مضرب‌های کامل ۱۲ ماه (۱۲، ۲۴، ۳۶، ۴۸، ۶۰، ۱۲۰ ماه) ارائه شده است. برای دوره غیرمضرب ۱۲، الگوی رسمی بانک‌ها تأیید نشده است؛ از مضرب ۱۲ ماه یا روش اقساط مساوی ماهانه استفاده کنید.",
         "errorCode": "ANNUAL_11M_PARTIAL_YEAR_UNVERIFIED"
       }
     },
@@ -23914,6 +23944,7 @@
             ],
             "bankVarianceNote": "این خروجی یک برآورد ریاضی استاندارد بر اساس دوره‌های ماهانه همگن است. مبلغ نهایی درج‌شده در قرارداد بانک ممکن است به دلیل دوره تنفس تا قسط اول، محاسبه روزشمار واقعی سال ۳۶۵/۳۶۶ روزه، حق بیمه مانده بدهکار، هزینه اعتبارسنجی و کارمزد سفته الکترونیک متفاوت باشد.",
             "uncertainties": [
+              "مبنای کارمزد سالانه در این پیاده‌سازی، مانده واقعی ثبت‌شده اصل بدهی در ابتدای هر سال است (محافظه‌کارانه؛ متن اصلی بخشنامه ۸۸/۲۳۳۲۹۴ جهت تطبیق جزئیات هنوز دریافت نشده است).",
               "برآورد نمونه غیرقراردادی: برای مدت‌های غیرمضرب ۱۲ ماه در روش ۱۱ ماهه، کارمزد دوره پایانی به‌صورت نسبی محاسبه شده و ممکن است در برخی بانک‌ها به‌صورت کامل یا متفاوت وصول شود."
             ]
           }
@@ -24389,7 +24420,7 @@
           "estimateMeta": {
             "isEstimate": true,
             "contractType": "morabaha",
-            "calculationBasis": "تسویه پیش از موعد عقود غیرمشارکتی (بخشنامه ۰۰/۲۵۶۰۶۸ مورخ ۱۴۰۰/۰۹/۰۴): حداقل ۹۰٪ بخشودگی سود مستتر اقساط مشمول (مدل محافظه‌کارانه: دقیقاً کف ۹۰٪)",
+            "calculationBasis": "تسویه پیش از موعد عقود غیرمشارکتی (مبنا: کف ۹۰٪ سود مستتر منسوب به بخشنامه ۰۰/۲۵۶۰۶۸؛ پیوست رسمی در بازبینی مستقل دریافت نشده)",
             "regularMonthlyPayment": 9407632,
             "monthlyPaymentRial": 94076320,
             "totalPaymentRial": 1128915870,

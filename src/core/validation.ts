@@ -11,6 +11,17 @@ import {
   calculateMarriageLoan,
   calculateOverduePenalty,
   calculateSteppedInstallments,
+  MAX_ANNUAL_RATE_PERCENT,
+  MAX_LATE_DAYS,
+  MAX_PRINCIPAL_TOMAN,
+  MAX_QARZ_RATE_PERCENT,
+  MAX_STEP_PERCENT,
+  MAX_TERM_MONTHS,
+  VALID_CONTRACT_TYPES,
+  VALID_LOAN_MODES,
+  VALID_MARRIAGE_TIERS,
+  VALID_PENALTY_BASE_TYPES,
+  VALID_QARZ_METHODS,
   type ContractType,
   type LoanCalculationResult,
   type LoanMode,
@@ -20,31 +31,8 @@ import {
   type QarzMethod,
 } from "./loan-math.js";
 
-const VALID_MODES: LoanMode[] = ["equal", "stepped", "early_settlement", "marriage"];
-
-const VALID_CONTRACTS: ContractType[] = [
-  "qarz_al_hasaneh",
-  "morabaha",
-  "installment_sale",
-  "joaleh",
-];
-
-const VALID_QARZ_METHODS: QarzMethod[] = ["annual_11m", "equal_monthly"];
-
-const VALID_PENALTY_BASE_TYPES: PenaltyBaseType[] = [
-  "overdue_balance_principal_and_profit",
-  "overdue_installment",
-  "principal_only",
-];
-
-const VALID_MARRIAGE_TIERS: MarriageTier[] = [
-  "standard_300",
-  "youth_350",
-  "couple_600",
-  "couple_700",
-  "veteran_600",
-  "veteran_700",
-];
+const VALID_MODES: readonly LoanMode[] = VALID_LOAN_MODES;
+const VALID_CONTRACTS: readonly ContractType[] = VALID_CONTRACT_TYPES;
 
 const OVERDUE_AMOUNT_ALIASES = [
   "overdueAmountToman",
@@ -117,6 +105,7 @@ export function parseStrictNumber(value: unknown, integerOnly = false): number {
     return value;
   }
   if (typeof value === "string") {
+    if (value.includes("\n") || value.includes("\r") || value.includes("\t")) return NaN;
     const normalized = normalizeDigits(value)
       .trim()
       .replace(/\u066C/g, ",")
@@ -145,7 +134,7 @@ function resolveOverdueAmountValues(
   const parsedValues: number[] = [];
   for (const raw of values) {
     const oa = parseStrictNumber(raw, true);
-    if (!Number.isInteger(oa) || oa < 1 || oa > 100_000_000_000) {
+    if (!Number.isInteger(oa) || oa < 1 || oa > MAX_PRINCIPAL_TOMAN) {
       return {
         error: "مبلغ پایه جریمه (overdueAmountToman) باید عدد صحیح بین ۱ تا ۱۰۰ میلیارد تومان باشد.",
         errorCode: "INVALID_OVERDUE_AMOUNT",
@@ -184,7 +173,7 @@ const COMPLIANCE_DISABLED_RESPONSE = {
  * Validated single-call entry point replicating canonical server-side calculation rules.
  */
 export function calculateLoan(params: CalculatorInput): CalculateLoanResponse {
-  if (!params || typeof params !== "object") {
+  if (!params || typeof params !== "object" || Array.isArray(params)) {
     return {
       ok: false,
       error: "ورودی محاسبه باید یک آبجکت معتبر باشد.",
@@ -255,7 +244,7 @@ export function calculateLoan(params: CalculatorInput): CalculateLoanResponse {
   let validatedLateDays = 0;
   if (params.lateDays !== undefined) {
     const ld = parseStrictNumber(params.lateDays, true);
-    if (!Number.isInteger(ld) || ld < 0 || ld > 3650) {
+    if (!Number.isInteger(ld) || ld < 0 || ld > MAX_LATE_DAYS) {
       return {
         ok: false,
         error: "تعداد روز تاخیر (lateDays) باید عدد صحیح بین ۰ تا ۳۶۵۰ روز باشد.",
@@ -284,6 +273,25 @@ export function calculateLoan(params: CalculatorInput): CalculateLoanResponse {
 
   const hasPenaltyDates =
     params.dueDateJalali !== undefined || params.assessmentDateJalali !== undefined;
+  if (
+    params.allowIllustrativePartialYear !== undefined &&
+    typeof params.allowIllustrativePartialYear !== "boolean"
+  ) {
+    return {
+      ok: false,
+      error: "مقدار allowIllustrativePartialYear باید مقدار بولی (true یا false) باشد.",
+      errorCode: "INVALID_BOOLEAN",
+      status: 422,
+    };
+  }
+  if (params.includeSchedule !== undefined && typeof params.includeSchedule !== "boolean") {
+    return {
+      ok: false,
+      error: "مقدار includeSchedule باید مقدار بولی (true یا false) باشد.",
+      errorCode: "INVALID_BOOLEAN",
+      status: 422,
+    };
+  }
   const partialYearPolicy =
     params.allowIllustrativePartialYear === true ? "illustrative_prorated" : "restrict";
 
@@ -312,7 +320,7 @@ export function calculateLoan(params: CalculatorInput): CalculateLoanResponse {
       };
     }
 
-    if (principal > 100_000_000_000) {
+    if (principal > MAX_PRINCIPAL_TOMAN) {
       return {
         ok: false,
         error: "مبلغ اصل وام نمی‌تواند بیشتر از ۱۰۰ میلیارد تومان باشد.",
@@ -320,7 +328,7 @@ export function calculateLoan(params: CalculatorInput): CalculateLoanResponse {
       };
     }
 
-    if (!Number.isInteger(term) || term < 1 || term > 360) {
+    if (!Number.isInteger(term) || term < 1 || term > MAX_TERM_MONTHS) {
       return {
         ok: false,
         error: "تعداد ماه‌های بازپرداخت (termMonths) باید عدد صحیح بین ۱ تا ۳۶۰ ماه باشد.",
@@ -328,7 +336,7 @@ export function calculateLoan(params: CalculatorInput): CalculateLoanResponse {
       };
     }
 
-    if (!Number.isFinite(rate) || rate < 0 || rate > 100) {
+    if (!Number.isFinite(rate) || rate < 0 || rate > MAX_ANNUAL_RATE_PERCENT) {
       return {
         ok: false,
         error: "نرخ سود سالانه (annualRatePercent) باید بین ۰ تا ۱۰۰ درصد باشد.",
@@ -336,7 +344,7 @@ export function calculateLoan(params: CalculatorInput): CalculateLoanResponse {
       };
     }
 
-    if (params.contractType === "qarz_al_hasaneh" && rate > 4) {
+    if (params.contractType === "qarz_al_hasaneh" && rate > MAX_QARZ_RATE_PERCENT) {
       return {
         ok: false,
         error: "سقف کارمزد قانونی تسهیلات قرض‌الحسنه طبق مصوبات بانک مرکزی حداکثر ۴ درصد سالانه است.",
@@ -344,7 +352,7 @@ export function calculateLoan(params: CalculatorInput): CalculateLoanResponse {
       };
     }
 
-    const includeSchedule = Boolean(params.includeSchedule);
+    const includeSchedule = params.includeSchedule === true;
 
     switch (mode) {
       case "equal": {
@@ -361,7 +369,7 @@ export function calculateLoan(params: CalculatorInput): CalculateLoanResponse {
           params.annualStepPercent !== undefined
             ? parseStrictNumber(params.annualStepPercent)
             : 10;
-        if (!Number.isFinite(stepPercent) || stepPercent < 0 || stepPercent > 50) {
+        if (!Number.isFinite(stepPercent) || stepPercent < 0 || stepPercent > MAX_STEP_PERCENT) {
           return {
             ok: false,
             error: "نرخ پلکان سالانه (annualStepPercent) باید بین ۰ تا ۵۰ درصد باشد.",

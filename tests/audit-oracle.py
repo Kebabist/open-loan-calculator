@@ -153,18 +153,28 @@ def oracle_exact_annuity_continuous(P: int, R: float, n: int) -> dict[str, Any]:
 def oracle_annuity_posted_schedule(P: int, R: float, n: int) -> dict[str, Any]:
     """Independent posted-integer-payment reducing-balance simulator using exact Fractions."""
     if R == 0:
-        base = round_half_up_int(Fraction(P, n))
+        if n > 1 and P < n:
+            return {"unrepresentable": True}
+        rounded_base = round_half_up_int(Fraction(P, n))
+        even_floor = n > 1 and rounded_base * (n - 1) >= P
+        floor_base = P // n
+        rem = P - floor_base * n
+        base = floor_base if even_floor else rounded_base
         bal = P
         rows = []
         tot_p = 0
         for m in range(1, n + 1):
-            princ = bal if m == n else min(bal, base)
+            if even_floor:
+                princ = floor_base + (1 if m <= rem else 0)
+            else:
+                princ = bal if m == n else min(bal, base)
             bal -= princ
             tot_p += princ
             rows.append((m, princ, princ, 0, bal))
+        monthly_disp = P if n == 1 else (floor_base + (1 if rem > 0 else 0) if even_floor else base)
         return {
-            "monthlyPayment": P if n == 1 else base,
-            "firstMonthPayment": P if n == 1 else base,
+            "monthlyPayment": monthly_disp,
+            "firstMonthPayment": monthly_disp,
             "lastMonthPayment": rows[-1][1],
             "totalInterestToman": 0,
             "totalPaymentToman": tot_p,
@@ -206,7 +216,7 @@ def oracle_annuity_posted_schedule(P: int, R: float, n: int) -> dict[str, Any]:
             stall_m1
             or zero_princ > 0
             or early_payoff
-            or (nom_pmt > 0 and abs(rows[-1][1] - nom_pmt) * 4 > nom_pmt)
+            or (nom_pmt > 0 and abs(rows[-1][1] - nom_pmt) * 20 > nom_pmt)
         )
     )
     return {
@@ -266,9 +276,8 @@ def oracle_annual_11m(P: int, R: float, n: int) -> dict[str, Any]:
             if bal <= 0:
                 fee_m = 0
             else:
-                rem_pm = p_count - p_paid
-                exact_start = Fraction(P) if p_paid == 0 else Fraction(P * rem_pm, p_count)
-                fee_m = round_half_up_int(exact_start * rate_f * Fraction(bl, 12))
+                fee_m = round_half_up_int(Fraction(bal) * rate_f * Fraction(bl, 12))
+                assert fee_m < bal, f"Fee {fee_m} >= remaining balance {bal} on ({P}, {R}, {n}) m={m}"
             annual_fees.append(fee_m)
             if bl == 1:
                 princ_m = bal
@@ -297,6 +306,8 @@ def oracle_annual_11m(P: int, R: float, n: int) -> dict[str, Any]:
 
 def oracle_stepped(P: int, R: float, n: int, step_pct: float) -> dict[str, Any]:
     """Independent PV-discounted stepped GPM oracle using 100-digit Decimal / exact Fraction."""
+    if R == 0 and n > 1 and P < n:
+        return {"errorCode": "INTEGER_ROUNDING_UNREPRESENTABLE"}
     with localcontext() as ctx:
         ctx.prec = PREC
         p_d = Decimal(P)
@@ -335,16 +346,16 @@ def oracle_stepped(P: int, R: float, n: int, step_pct: float) -> dict[str, Any]:
                 pay = princ + interest
             else:
                 princ = min(bal, max(0, sched - interest))
-                if R > 0 and bal > 0 and princ == 0:
+                if bal > 0 and princ == 0:
                     zero_princ += 1
                 pay = princ + interest
             bal -= princ
-            if R > 0 and m < n and bal == 0:
+            if m < n and bal == 0:
                 early_payoff = True
             tot_pay += pay
             tot_int += interest
             rows.append((m, pay, princ, interest, bal))
-        if R > 0 and n > 1 and (zero_princ > 0 or early_payoff or (sched_last > 0 and abs(rows[-1][1] - sched_last) * 4 > sched_last)):
+        if n > 1 and (zero_princ > 0 or early_payoff or (sched_last > 0 and abs(rows[-1][1] - sched_last) * 20 > sched_last)):
             return {"errorCode": "INTEGER_ROUNDING_UNREPRESENTABLE"}
         return {
             "monthlyPayment": m1,
@@ -634,6 +645,7 @@ def main() -> int:
         kind = i % 4
         if kind == 0:
             opts = {"contractType": "qarz_al_hasaneh"}
+            cr = rng.choice([0, 0.1, 0.2, 0.3, 1.5, 2, 3.125, 4, round(rng.uniform(0.0, 4.0), 4)])
             ld = rng.randint(1, 3650)
             sp = None
         elif kind == 1:
@@ -751,10 +763,16 @@ def main() -> int:
         elif kind == "a11":
             _, P, R, n, pol = m
             stats["a11"]["total"] += 1
+            exp = oracle_annual_11m(P, R, n)
+            if exp.get("unrepresentable"):
+                if e.get("errorCode") == "INTEGER_ROUNDING_UNREPRESENTABLE":
+                    stats["a11"]["exact_match"] += 1
+                else:
+                    mismatches.append({"id": cid, "kind": kind, "expected": "INTEGER_ROUNDING_UNREPRESENTABLE", "actual": e.get("errorCode")})
+                continue
             if e.get("errorCode"):
                 mismatches.append({"id": cid, "kind": kind, "error": e["errorCode"]})
                 continue
-            exp = oracle_annual_11m(P, R, n)
             sched = e["amortizationSchedule"]
             assert sum(r["principalPortion"] for r in sched) == P
             assert sum(r["interestPortion"] for r in sched) == e["totalInterestToman"]

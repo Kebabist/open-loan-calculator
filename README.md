@@ -30,7 +30,7 @@ Solar Hijri (Jalali) calendar rules · Strict Persian/Arabic-Indic digit validat
 
 </div>
 
-> **Disclaimer:** Outputs are mathematical, contract-separated estimates based on uniform monthly periods and published Central Bank of Iran (CBI) circulars. This library does not provide financial or legal advice and does not guarantee bank loan approval or final contract terms. Final bank schedules may differ due to grace periods, actual 365/366-day accrual, borrower life insurance, credit-scoring fees, stamp/promissory fees, or core-banking rounding.
+> **Disclaimer:** Outputs are mathematical, contract-separated estimates based on uniform monthly periods. This library does not provide financial or legal advice and does not guarantee bank loan approval or final contract terms. Only CBI Circular `05/206775` (overdue penalties) has been verified directly against an official primary PDF in this repository's audit; other referenced circulars carry explicit source qualifications below. Final bank schedules may differ due to grace periods, actual 365/366-day accrual, borrower life insurance, credit-scoring fees, stamp/promissory fees, or core-banking rounding.
 
 ---
 
@@ -47,13 +47,13 @@ Solar Hijri (Jalali) calendar rules · Strict Persian/Arabic-Indic digit validat
 
 ## Features
 
-| Mode / Helper | Contract Rules & Regulatory Basis | Key Behavior |
+| Mode / Helper | Model Basis & Regulatory Source Status | Key Behavior |
 | --- | --- | --- |
-| `equal` | Commercial annuity (`morabaha`, `installment_sale`, `joaleh`) & Qarz-al-Hasaneh (`equal_monthly` or traditional `annual_11m`) | Exact Toman schedule reconciliation; strict partial-year policy control for `annual_11m` |
-| `stepped` | Graduated Payment Mortgage (GPM) | Annual step-up (`0–50%`) with CBI negative-amortization guard (commercial contracts only) |
-| `early_settlement` | Commercial `≥ 90%` unearned-profit rebate floor (CBI Circular `00/256068`); Qarz-al-Hasaneh `100%` future-fee waiver | Optional Jalali date verification (`paymentDateJalali` / `nextDueDateJalali`) |
-| `marriage` | 1405 budget tiers (`standard_300`, `youth_350`, `couple_600`, `couple_700`, `veteran_600`, `veteran_700`) | Couple tiers modeled as **2 independent contracts**; veteran tiers as **1 contract** |
-| `calculateOverduePenalty` | CBI Circular `05/206775` (1405/08/11) | Qarz-al-Hasaneh fixed `12%`; commercial tiered `+6/+8/+10/+12 pp` over `2 / 6 / 18` Jalali calendar months (returns `null` + lower/upper bounds beyond 2 months where Art. 9 accrual remains ambiguous) |
+| `equal` | Commercial annuity (`morabaha`, `installment_sale`, `joaleh`; `23%` cap attributed to `01/280373` — secondary corroboration) & Qarz-al-Hasaneh (`equal_monthly` or traditional `annual_11m`, commonly cited as `88/233294` — original PDF pending) | Exact Toman reconciliation; `annual_11m` fee accrues strictly on actual posted `remainingBalance`; partial-year policy control |
+| `stepped` | Graduated Payment Mortgage (GPM) | Annual step-up (`0–50%`) with negative-amortization guard (commercial contracts only; defaults to `morabaha`) |
+| `early_settlement` | Commercial `≥ 90%` unearned-profit rebate floor (cover letter corroborated via secondary archive for `00/256068`; official annex PDF pending); Qarz-al-Hasaneh `100%` future-fee waiver | Optional Jalali date verification (`paymentDateJalali` / `nextDueDateJalali`) |
+| `marriage` | Commonly cited 1405 budget tiers (`standard_300`, `youth_350`, `couple_600`, `couple_700`, `veteran_600`, `veteran_700`; 5-page CBI-branded PDF inspected via secondary media host, official `cbi.ir` provenance pending) | Couple tiers modeled as **2 independent contracts**; veteran tiers as **1 contract**; eligibility rules (marriage age/window) are out of scope |
+| `calculateOverduePenalty` | **Verified primary PDF:** CBI Circular `05/206775` (1405/08/11, 12 pp) | Qarz-al-Hasaneh fixed `12%`; commercial tiered `+6/+8/+10/+12 pp` over `2 / 6 / 18` Jalali calendar months (returns `null` + lower/upper bounds beyond 2 months where Art. 9 accrual remains ambiguous) |
 
 ---
 
@@ -165,19 +165,36 @@ See [`examples/nextjs-app`](./examples/nextjs-app) for a complete Next.js App Ro
 
 ## Financial Assumptions, Rounding & Defaults
 
-- **Fixed-point rounding & reconciliation:** Intermediate math uses 36-decimal `BigInt` scaling (`DECIMAL_SCALE = 10^36`). Monetary Toman outputs round half-up to integers (`dRoundInt`), and final schedule installments reconcile so `sum(principalPortion) === principalToman`, `sum(interestPortion) === totalInterestToman`, and `remainingBalance === 0`. `toRial()` converts Toman outputs by `×10`.
-- **Commercial ceiling note:** Non-participatory annuity ceiling references CBI `23%` (Circular `280373/01`).
+- **Fixed-point rounding & reconciliation:** Intermediate math uses 36-decimal `BigInt` scaling (`DECIMAL_SCALE = 10^36`). Monetary Toman outputs round half-up to integers (`dRoundInt`), and final schedule installments reconcile so `sum(principalPortion) === principalToman`, `sum(interestPortion) === totalInterestToman`, and `remainingBalance === 0`. `toRial()` converts Toman outputs by `×10` and throws `RangeError` if the result would exceed `Number.MAX_SAFE_INTEGER`.
+- **Level-payment distortion guard (`5%`):** Positive-rate `equal` and `stepped` schedules reject with `INTEGER_ROUNDING_UNREPRESENTABLE` on any zero-principal stall, early payoff, or final-installment deviation exceeding `5%` of the scheduled installment (and emit an uncertainty disclosure when deviation exceeds `0.1%`, or when positive rates round to zero posted interest). At `0%`, `principalToman < termMonths` is rejected via the Pigeonhole Principle, and even-floor distribution prevents premature payoff when rounding causes zero trailing installments.
+- **`annual_11m` fee base:** Annual upfront fees accrue strictly on the actual posted `remainingBalance` at block start (zero balance or `< 13` Toman at `4%` yields `0`), ensuring `0 ≤ fee < remainingBalance` for all positive balances at `≤ 4%`. Because the original `88/233294` PDF has not been verified from an official primary endpoint, this represents a conservative ledger-consistent modeling choice.
+- **Consistent contract defaults & direct-API runtime guards:** When `contractType` is omitted, `calculateEqualInstallments`, `calculateEarlySettlement`, and `calculateOverduePenalty` (without custom spread) consistently infer `qarz_al_hasaneh` for `rate ≤ 4%` and `morabaha` for `rate > 4%`. `stepped` mode is commercial-only and always defaults to `morabaha`. Every exported financial function independently validates enums, principal (`1..100B`), term (`1..360`), rates (`0..100`, Qarz `≤ 4`), spreads (`0..100`), and safe-integer monetary bounds at runtime.
+- **Direct `calculateOverduePenalty` note:** `calculateLoan` requires integer `overdueAmountToman`, while direct `calculateOverduePenalty()` accepts finite non-negative numbers `≤ 100B` and rounds to integer Toman before calculation.
+- **Commercial ceiling note:** The `23%` non-participatory ceiling is commonly attributed to CBI Circular `01/280373` (`280373/01`); primary original text verification remains pending.
 
-### Validation Bounds (`calculateLoan`)
+### Validation Bounds (Enforced in both `calculateLoan` and Direct Exports)
 
 | Parameter | Allowed Range / Rule |
 | --- | --- |
-| `principalToman` | Integer `1` to `100,000,000,000` Toman (`100B`) |
-| `termMonths` | Integer `1` to `360` months |
+| `principalToman` | Safe integer `1` to `100,000,000,000` Toman (`100B`) |
+| `termMonths` | Integer `1` to `360` months (`2..360` for `early_settlement`) |
 | `annualRatePercent` | `0` to `100%` (`qarz_al_hasaneh` capped at `<= 4%`) |
 | `annualStepPercent` | `0` to `50%` (non-participatory commercial contracts only) |
 | `settledAtMonth` | Integer `1` to `termMonths - 1` |
 | `lateDays` / `daysInYear` | `0` to `3,650` days; `365` or `366` days/year only |
+| `penaltySpreadPercent` | Optional custom spread `0` to `100%` |
+| `includeSchedule` / `allowIllustrativePartialYear` | Strict boolean (`true` / `false`) in `calculateLoan` |
+
+### Regulatory Source Verification Status
+
+| Instrument | Status | Scope / Qualification |
+| --- | --- | --- |
+| `05/206775` (overdue penalty) | **Verified primary PDF** (12 pp) | Confirms Art. 9 base, 9-5 Qarz `12%`, Art. 10 Note 2 cap, `+6/+8/+10/+12 pp`; Art. 9 accrual past 2 Jalali months remains ambiguous (`penaltyToman: null` with bounds) |
+| `88/233294` (`annual_11m` Qarz) | Secondary / referenced only | Original PDF unretrieved (`qavanin.ir` gated); later `02/172748` references it. Treat schedule details as illustrative |
+| `01/280373` (`23%` ceiling) | Secondary corroboration | Original PDF unretrieved (`qavanin.ir` gated); exact contract-category exceptions unverified |
+| `00/256068` (`≥90%` rebate) | Secondary archive (cover letter) | Official CBI PDF and formula annex unverified; exact day-count/annex edge cases unqualified |
+| `136314/05` (`score_transfer` ban) | Official index metadata only | Full Article 15 wording unretrieved; conservative `403` containment retained |
+| 1405 marriage-loan directive | Secondary media-hosted PDF (5 pp) | Matches `300M/350M/600M/700M`, `120m`, max `4%`; official `cbi.ir` provenance pending |
 
 ### Marriage Loan Presets (1405 Budget Tiers · `4%` · `120` months · default `annual_11m`)
 
@@ -206,7 +223,7 @@ See [`examples/nextjs-app`](./examples/nextjs-app) for a complete Next.js App Ro
 
 ## Compliance Note
 
-Per Central Bank of Iran Circular `136314/05` (1405/06/07) restricting informal loan-point advertising and trading, the `score_transfer` calculation mode and its associated solver are **intentionally excluded** from this package's public types, exports, presets, UI, and documentation. Passing `mode: "score_transfer"` at runtime to `calculateLoan()` returns:
+Per reported Central Bank of Iran Circular `136314/05` (1405/06/07; official index located, full Article 15 attachment pending primary inspection) restricting informal loan-point advertising and trading, the `score_transfer` calculation mode and its associated solver are **conservatively excluded** from this package's public types, exports, presets, UI, and documentation. Passing `mode: "score_transfer"` at runtime to `calculateLoan()` returns:
 
 ```json
 { "ok": false, "status": 403, "errorCode": "MODE_DISABLED_COMPLIANCE" }
@@ -216,11 +233,19 @@ Per Central Bank of Iran Circular `136314/05` (1405/06/07) restricting informal 
 
 ## Development & Verification
 
+Requires **Node.js `>=18`** (CI runs Node `22`), **Python `3.10+`** (for the independent oracle), and Chromium via Playwright (for browser & accessibility tests).
+
 ```bash
-npm install
+npm ci
+npx playwright install chromium
 npm run build
 npm run typecheck
+npm run typecheck:cjs
 npm test
+npm run test:edge
+npm run test:oracle
+npm run test:browser
+npm run test:a11y
 npm pack --dry-run
 ```
 

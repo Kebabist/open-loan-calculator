@@ -4,19 +4,21 @@
  * Uses 36-decimal BigInt fixed-point arithmetic (decimal.ts) and explicitly separates
  * Iranian banking contract rules:
  * 1. Qarz-al-Hasaneh (قرض‌الحسنه):
- *    - "annual_11m": Traditional CBI 11-month principal + annual upfront fee schedule
- *      (used by Marriage Loan ve.cbi.ir and Bank Mehr Iran traditional schedules)
- *    - "equal_monthly": Equal monthly declining-balance schedule (Bank Resalat & CBI-approved
- *      equal-installment Qarz-al-Hasaneh plans)
+ *    - "annual_11m": Traditional 11-month principal + annual upfront fee schedule
+ *      (commonly attributed to CBI 88/233294; original circular text pending primary verification).
+ *      Fee accrues conservatively on the actual posted remaining principal at block start.
+ *    - "equal_monthly": Equal monthly declining-balance schedule (Bank Resalat & equal-installment plans)
  * 2. Commercial Non-Participatory Contracts (مرابحه، فروش اقساطی، جعاله):
- *    - Equal monthly reducing-balance annuity up to CBI 23% ceiling (Circular 280373/01)
+ *    - Equal monthly reducing-balance annuity (23% ceiling commonly attributed to 01/280373;
+ *      secondary corroboration only, original circular text pending primary verification)
  * 3. Stepped Installments (اقساط پلکانی - GPM):
- *    - Present-value stepped schedule with CBI negative-amortization guard
+ *    - Present-value stepped schedule with negative-amortization guard (commercial contracts only)
  * 4. Early Settlement (تسویه پیش از موعد):
- *    - Commercial: >= 90% rebate of implicit unearned profit (CBI Circular 00/256068, 1400/09/04)
- *    - Qarz-al-Hasaneh: 100% waiver of future fees (CBI Qarz-al-Hasaneh Directive)
+ *    - Commercial: >= 90% rebate of implicit unearned profit (cover letter corroborated via secondary
+ *      archive for CBI Circular 00/256068, 1400/09/04; official formula annex PDF pending verification)
+ *    - Qarz-al-Hasaneh: 100% waiver of future uncollected fees
  * 5. Overdue Penalty (وجه التزام تأخیر تأدیه):
- *    - CBI Circular 05/206775 (1405/08/11, approved by هیأت عالی بانک مرکزی):
+ *    - Verified primary PDF: CBI Circular 05/206775 (1405/08/11, approved by هیأت عالی بانک مرکزی):
  *      Qarz-al-Hasaneh fixed 12%; non-participatory tiered +6/+8/+10/+12 pp (simple daily, non-compounded)
  */
 
@@ -30,6 +32,7 @@ import {
   dRoundInt,
   dSub,
   DECIMAL_SCALE,
+  MAX_SAFE_TOMAN_FOR_RIAL,
   toRial,
 } from "./decimal.js";
 import {
@@ -203,6 +206,72 @@ export const EXCLUDED_BANK_CHARGES: string[] = [
 export const BANK_VARIANCE_NOTE =
   "این خروجی یک برآورد ریاضی استاندارد بر اساس دوره‌های ماهانه همگن است. مبلغ نهایی درج‌شده در قرارداد بانک ممکن است به دلیل دوره تنفس تا قسط اول، محاسبه روزشمار واقعی سال ۳۶۵/۳۶۶ روزه، حق بیمه مانده بدهکار، هزینه اعتبارسنجی و کارمزد سفته الکترونیک متفاوت باشد.";
 
+export const MAX_PRINCIPAL_TOMAN = 100_000_000_000;
+export const MAX_TERM_MONTHS = 360;
+export const MAX_ANNUAL_RATE_PERCENT = 100;
+export const MAX_QARZ_RATE_PERCENT = 4;
+export const MAX_STEP_PERCENT = 50;
+export const MAX_LATE_DAYS = 3650;
+export const MAX_PENALTY_SPREAD_PERCENT = 100;
+
+export const VALID_LOAN_MODES = ["equal", "stepped", "early_settlement", "marriage"] as const;
+export const VALID_CONTRACT_TYPES = [
+  "qarz_al_hasaneh",
+  "morabaha",
+  "installment_sale",
+  "joaleh",
+] as const;
+export const VALID_COMMERCIAL_CONTRACTS = [
+  "morabaha",
+  "installment_sale",
+  "joaleh",
+] as const;
+export const VALID_QARZ_METHODS = ["annual_11m", "equal_monthly"] as const;
+export const VALID_PARTIAL_YEAR_POLICIES = ["restrict", "illustrative_prorated"] as const;
+export const VALID_PENALTY_BASE_TYPES = [
+  "overdue_balance_principal_and_profit",
+  "overdue_installment",
+  "principal_only",
+] as const;
+export const VALID_MARRIAGE_TIERS = [
+  "standard_300",
+  "youth_350",
+  "couple_600",
+  "couple_700",
+  "veteran_600",
+  "veteran_700",
+] as const;
+
+function isOneOf<T extends string>(allowed: readonly T[], value: unknown): value is T {
+  return typeof value === "string" && (allowed as readonly string[]).includes(value);
+}
+
+function isSafeMonetary(value: number): boolean {
+  return Number.isSafeInteger(value) && Math.abs(value) <= MAX_SAFE_TOMAN_FOR_RIAL;
+}
+
+function isValidPrincipalInt(principalToman: unknown): principalToman is number {
+  return (
+    typeof principalToman === "number" &&
+    Number.isSafeInteger(principalToman) &&
+    principalToman >= 1 &&
+    principalToman <= MAX_PRINCIPAL_TOMAN
+  );
+}
+
+function isValidTermInt(termMonths: unknown, minTerm = 1): termMonths is number {
+  return (
+    typeof termMonths === "number" &&
+    Number.isInteger(termMonths) &&
+    termMonths >= minTerm &&
+    termMonths <= MAX_TERM_MONTHS
+  );
+}
+
+function isValidRate(rate: unknown, maxRate = MAX_ANNUAL_RATE_PERCENT): rate is number {
+  return typeof rate === "number" && Number.isFinite(rate) && rate >= 0 && rate <= maxRate;
+}
+
 function buildZeroResult(
   mode: LoanMode,
   principalToman: number,
@@ -212,12 +281,15 @@ function buildZeroResult(
   errorCode?: string,
   errorMessage?: string
 ): LoanCalculationResult {
+  const safePrincipal = Number.isFinite(principalToman) ? principalToman : 0;
+  const safeRate = Number.isFinite(annualRatePercent) ? annualRatePercent : 0;
+  const safeTerm = Number.isFinite(termMonths) ? termMonths : 0;
   return {
     mode,
     contractType,
-    principalToman,
-    annualRatePercent,
-    termMonths,
+    principalToman: safePrincipal,
+    annualRatePercent: safeRate,
+    termMonths: safeTerm,
     monthlyPayment: 0,
     firstMonthPayment: 0,
     lastMonthPayment: 0,
@@ -243,8 +315,8 @@ function buildZeroResult(
 }
 
 function resolveDefaultContractType(annualRatePercent: number, explicit?: ContractType): ContractType {
-  if (explicit) return explicit;
-  return annualRatePercent <= 4 ? "qarz_al_hasaneh" : "morabaha";
+  if (explicit !== undefined) return explicit;
+  return annualRatePercent <= MAX_QARZ_RATE_PERCENT ? "qarz_al_hasaneh" : "morabaha";
 }
 
 /**
@@ -264,20 +336,43 @@ function runExactAnnuity(
   includeSchedule: boolean,
   qarzMethod?: QarzMethod
 ): LoanCalculationResult {
-  if (!Number.isFinite(principalToman) || principalToman < 1 || !Number.isInteger(termMonths) || termMonths <= 0) {
+  if (!isOneOf(VALID_CONTRACT_TYPES, contractType)) {
+    return buildZeroResult(
+      "equal",
+      principalToman,
+      annualRatePercent,
+      termMonths,
+      "morabaha",
+      "INVALID_CONTRACT_TYPE",
+      `نوع عقد بانکی (contractType) نامعتبر است. مقادیر مجاز: ${VALID_CONTRACT_TYPES.join(", ")}`
+    );
+  }
+  if (qarzMethod !== undefined && !isOneOf(VALID_QARZ_METHODS, qarzMethod)) {
     return buildZeroResult(
       "equal",
       principalToman,
       annualRatePercent,
       termMonths,
       contractType,
-      !Number.isFinite(principalToman) || principalToman < 1 ? "INVALID_PRINCIPAL" : "INVALID_TERM",
-      !Number.isFinite(principalToman) || principalToman < 1
-        ? "مبلغ اصل وام باید حداقل ۱ تومان و عددی معتبر باشد."
-        : "تعداد ماه‌های بازپرداخت باید عدد صحیح مثبت باشد."
+      "INVALID_QARZ_METHOD",
+      `روش تقسیط قرض‌الحسنه (qarzMethod) نامعتبر است. مقادیر مجاز: ${VALID_QARZ_METHODS.join(", ")}`
     );
   }
-  if (!Number.isFinite(annualRatePercent) || annualRatePercent < 0 || annualRatePercent > 100) {
+  if (!isValidPrincipalInt(principalToman) || !isValidTermInt(termMonths)) {
+    const badPrincipal = !isValidPrincipalInt(principalToman);
+    return buildZeroResult(
+      "equal",
+      principalToman,
+      annualRatePercent,
+      termMonths,
+      contractType,
+      badPrincipal ? "INVALID_PRINCIPAL" : "INVALID_TERM",
+      badPrincipal
+        ? `مبلغ اصل وام باید عدد صحیح معتبر بین ۱ تا ${MAX_PRINCIPAL_TOMAN.toLocaleString("en-US")} تومان باشد.`
+        : `تعداد ماه‌های بازپرداخت باید عدد صحیح بین ۱ تا ${MAX_TERM_MONTHS} ماه باشد.`
+    );
+  }
+  if (!isValidRate(annualRatePercent)) {
     return buildZeroResult(
       "equal",
       principalToman,
@@ -288,8 +383,19 @@ function runExactAnnuity(
       "نرخ سود یا کارمزد باید عددی بین ۰ تا ۱۰۰ درصد باشد."
     );
   }
+  if (contractType === "qarz_al_hasaneh" && annualRatePercent > MAX_QARZ_RATE_PERCENT) {
+    return buildZeroResult(
+      "equal",
+      principalToman,
+      annualRatePercent,
+      termMonths,
+      contractType,
+      "QARZ_RATE_EXCEEDS_CBI_CAP",
+      "سقف کارمزد قانونی تسهیلات قرض‌الحسنه طبق مصوبات بانک مرکزی حداکثر ۴ درصد سالانه است."
+    );
+  }
 
-  const principalInt = Math.round(principalToman);
+  const principalInt = principalToman;
   const ZERO = BigInt(0);
   const pDec = dFromNumber(principalInt);
   const annualRateDec = dFromNumber(annualRatePercent);
@@ -300,8 +406,26 @@ function runExactAnnuity(
 
   // 0% zero-rate schedule (also safely handles positive rates that underflow to 0 at 36-decimal monthly scale)
   if (annualRatePercent === 0 || rDec === ZERO || factor === DECIMAL_SCALE) {
+    if (termMonths > 1 && principalInt < termMonths) {
+      const blocked = buildZeroResult(
+        "equal",
+        principalInt,
+        annualRatePercent,
+        termMonths,
+        contractType,
+        "INTEGER_ROUNDING_UNREPRESENTABLE",
+        "در نرخ صفر درصد، امکان توزیع مبلغ اصل کمتر از تعداد اقساط به‌صورت عدد صحیح مثبت تومان وجود ندارد."
+      );
+      blocked.qarzMethod = qarzMethod;
+      return blocked;
+    }
     const rateUnderflowed = annualRatePercent > 0;
-    const basePayment = Math.round(principalInt / termMonths);
+    const roundedBase = Math.round(principalInt / termMonths);
+    const useEvenFloorDistribution =
+      termMonths > 1 && roundedBase * (termMonths - 1) >= principalInt;
+    const floorBase = Math.floor(principalInt / termMonths);
+    const remainder = principalInt - floorBase * termMonths;
+    const basePayment = useEvenFloorDistribution ? floorBase : roundedBase;
     let balance = principalInt;
     let totalPayment = 0;
     let lastPayment = 0;
@@ -309,7 +433,11 @@ function runExactAnnuity(
 
     for (let m = 1; m <= termMonths; m++) {
       const isLast = m === termMonths;
-      const principalForMonth = isLast ? balance : Math.min(balance, basePayment);
+      const principalForMonth = useEvenFloorDistribution
+        ? floorBase + (m <= remainder ? 1 : 0)
+        : isLast
+        ? balance
+        : Math.min(balance, basePayment);
       balance -= principalForMonth;
       totalPayment += principalForMonth;
       if (isLast) lastPayment = principalForMonth;
@@ -324,7 +452,12 @@ function runExactAnnuity(
       }
     }
 
-    const monthlyDisplay = termMonths === 1 ? principalInt : basePayment;
+    const monthlyDisplay =
+      termMonths === 1
+        ? principalInt
+        : useEvenFloorDistribution
+        ? floorBase + (remainder > 0 ? 1 : 0)
+        : basePayment;
     return {
       mode: "equal",
       contractType,
@@ -426,7 +559,7 @@ function runExactAnnuity(
     termMonths > 1 &&
     (zeroPrincipalStall ||
       earlyPayoff ||
-      (nominalMonthlyPayment > 0 && Math.abs(lastPayment - nominalMonthlyPayment) * 4 > nominalMonthlyPayment))
+      (nominalMonthlyPayment > 0 && Math.abs(lastPayment - nominalMonthlyPayment) * 20 > nominalMonthlyPayment))
   ) {
     const blocked = buildZeroResult(
       "equal",
@@ -435,18 +568,47 @@ function runExactAnnuity(
       termMonths,
       contractType,
       "INTEGER_ROUNDING_UNREPRESENTABLE",
-      "به دلیل انباشت خطای گردکردن عدد صحیح تومان در این ترکیب مبلغ، نرخ سود و مدت بازپرداخت، اقساط مساوی به تسویه زودهنگام یا انحراف بیش از ۲۵٪ در قسط پایانی منجر می‌شود. نرخ، مدت بازپرداخت یا مبلغ را اصلاح کنید."
+      "به دلیل انباشت خطای گردکردن عدد صحیح تومان در این ترکیب مبلغ، نرخ سود و مدت بازپرداخت، اقساط مساوی به توقف استهلاک، تسویه زودهنگام یا انحراف بیش از ۵٪ در قسط پایانی منجر می‌شود. نرخ، مدت بازپرداخت یا مبلغ را اصلاح کنید."
     );
     blocked.qarzMethod = qarzMethod;
     return blocked;
   }
 
   const displayedMonthly = termMonths === 1 ? totalPayment : nominalMonthlyPayment;
+  if (!isSafeMonetary(totalPayment) || !isSafeMonetary(totalInterest) || !isSafeMonetary(displayedMonthly)) {
+    const blocked = buildZeroResult(
+      "equal",
+      principalInt,
+      annualRatePercent,
+      termMonths,
+      contractType,
+      "MONETARY_OVERFLOW",
+      "نتیجه محاسبه از محدوده عدد صحیح امن ریالی فراتر می‌رود."
+    );
+    blocked.qarzMethod = qarzMethod;
+    return blocked;
+  }
+
+  const uncertainties: string[] = [];
+  if (annualRatePercent > 0 && totalInterest === 0) {
+    uncertainties.push(
+      "به دلیل کوچک بودن مبلغ یا نرخ سود، سود ماهانه در دقت عدد صحیح تومان به صفر گرد شده است (اصل بدهی دقیقاً تسویه می‌شود)."
+    );
+  }
+  if (
+    termMonths > 1 &&
+    nominalMonthlyPayment > 0 &&
+    Math.abs(lastPayment - nominalMonthlyPayment) * 1000 > nominalMonthlyPayment
+  ) {
+    uncertainties.push(
+      `به دلیل گردکردن عدد صحیح تومان در طول دوره، قسط پایانی ${Math.abs(lastPayment - nominalMonthlyPayment).toLocaleString("en-US")} تومان با قسط اسمی تفاوت دارد.`
+    );
+  }
 
   const basisLabel =
     contractType === "qarz_al_hasaneh"
       ? "قرض‌الحسنه با اقساط مساوی ماهانه و کارمزد بر مانده بدهی (مدل بانک رسالت / مصوب ۱۴۰۲)"
-      : "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (بخشنامه ۲۸۰۳۷۳/۰۱)";
+      : "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (مبنا: نرخ سقف ۲۳٪ منسوب به بخشنامه ۲۸۰۳۷۳/۰۱)";
 
   return {
     mode: "equal",
@@ -475,6 +637,7 @@ function runExactAnnuity(
       totalPaymentRial: toRial(totalPayment),
       excludedCharges: EXCLUDED_BANK_CHARGES,
       bankVarianceNote: BANK_VARIANCE_NOTE,
+      ...(uncertainties.length > 0 ? { uncertainties } : {}),
     },
   };
 }
@@ -495,20 +658,46 @@ export function calculateQarzAlHasaneh(
   includeSchedule = false,
   options: QarzOptions = {}
 ): LoanCalculationResult {
-  if (!Number.isFinite(principalToman) || principalToman < 1 || !Number.isInteger(termMonths) || termMonths <= 0) {
+  if (!isOneOf(VALID_QARZ_METHODS, qarzMethod)) {
     return buildZeroResult(
       "equal",
       principalToman,
       annualFeePercent,
       termMonths,
       "qarz_al_hasaneh",
-      !Number.isFinite(principalToman) || principalToman < 1 ? "INVALID_PRINCIPAL" : "INVALID_TERM",
-      !Number.isFinite(principalToman) || principalToman < 1
-        ? "مبلغ اصل وام باید حداقل ۱ تومان و عددی معتبر باشد."
-        : "تعداد ماه‌های بازپرداخت باید عدد صحیح مثبت باشد."
+      "INVALID_QARZ_METHOD",
+      `روش تقسیط قرض‌الحسنه (qarzMethod) نامعتبر است. مقادیر مجاز: ${VALID_QARZ_METHODS.join(", ")}`
     );
   }
-  if (!Number.isFinite(annualFeePercent) || annualFeePercent < 0 || annualFeePercent > 4) {
+  if (
+    options.partialYearPolicy !== undefined &&
+    !isOneOf(VALID_PARTIAL_YEAR_POLICIES, options.partialYearPolicy)
+  ) {
+    return buildZeroResult(
+      "equal",
+      principalToman,
+      annualFeePercent,
+      termMonths,
+      "qarz_al_hasaneh",
+      "INVALID_PARTIAL_YEAR_POLICY",
+      `سیاست دوره غیرمضرب ۱۲ ماه (partialYearPolicy) نامعتبر است. مقادیر مجاز: ${VALID_PARTIAL_YEAR_POLICIES.join(", ")}`
+    );
+  }
+  if (!isValidPrincipalInt(principalToman) || !isValidTermInt(termMonths)) {
+    const badPrincipal = !isValidPrincipalInt(principalToman);
+    return buildZeroResult(
+      "equal",
+      principalToman,
+      annualFeePercent,
+      termMonths,
+      "qarz_al_hasaneh",
+      badPrincipal ? "INVALID_PRINCIPAL" : "INVALID_TERM",
+      badPrincipal
+        ? `مبلغ اصل وام باید عدد صحیح معتبر بین ۱ تا ${MAX_PRINCIPAL_TOMAN.toLocaleString("en-US")} تومان باشد.`
+        : `تعداد ماه‌های بازپرداخت باید عدد صحیح بین ۱ تا ${MAX_TERM_MONTHS} ماه باشد.`
+    );
+  }
+  if (!isValidRate(annualFeePercent, MAX_QARZ_RATE_PERCENT)) {
     return buildZeroResult(
       "equal",
       principalToman,
@@ -518,6 +707,26 @@ export function calculateQarzAlHasaneh(
       "QARZ_RATE_EXCEEDS_CBI_CAP",
       "سقف کارمزد قانونی تسهیلات قرض‌الحسنه طبق مصوبات بانک مرکزی حداکثر ۴ درصد سالانه است."
     );
+  }
+
+  const isPartialYear = termMonths % 12 !== 0;
+  if (isPartialYear && options.partialYearPolicy === "restrict") {
+    const blocked = buildZeroResult(
+      "equal",
+      principalToman,
+      annualFeePercent,
+      termMonths,
+      "qarz_al_hasaneh",
+      "ANNUAL_11M_PARTIAL_YEAR_UNVERIFIED",
+      "روش ۱۱ ماهه (منسوب به بخشنامه ۸۸/۲۳۳۲۹۴؛ متن اصلی در بازبینی مستقل هنوز دریافت نشده) فقط برای مضرب‌های کامل ۱۲ ماه (۱۲، ۲۴، ۳۶، ۴۸، ۶۰، ۱۲۰ ماه) ارائه شده است. برای دوره غیرمضرب ۱۲، الگوی رسمی بانک‌ها تأیید نشده است؛ از مضرب ۱۲ ماه یا روش اقساط مساوی ماهانه استفاده کنید."
+    );
+    blocked.qarzMethod = "annual_11m";
+    if (blocked.estimateMeta) {
+      blocked.estimateMeta.qarzMethod = "annual_11m";
+      blocked.estimateMeta.scheduleVerificationStatus = "restricted_unverified";
+      blocked.estimateMeta.isBankSpecificSchedule = false;
+    }
+    return blocked;
   }
 
   if (qarzMethod === "equal_monthly" || annualFeePercent === 0) {
@@ -531,29 +740,8 @@ export function calculateQarzAlHasaneh(
     );
   }
 
-  const isPartialYear = termMonths % 12 !== 0;
-  if (isPartialYear && options.partialYearPolicy === "restrict") {
-    const blocked = buildZeroResult(
-      "equal",
-      principalToman,
-      annualFeePercent,
-      termMonths,
-      "qarz_al_hasaneh",
-      "ANNUAL_11M_PARTIAL_YEAR_UNVERIFIED",
-      "روش ۱۱ ماهه (بخشنامه ۸۸/۲۳۳۲۹۴) فقط برای مضرب‌های کامل ۱۲ ماه (۱۲، ۲۴، ۳۶، ۴۸، ۶۰، ۱۲۰ ماه) تأیید شده است. برای دوره غیرمضرب ۱۲، الگوی رسمی بانک‌ها برای کارمزد دوره پایانی تأیید نشده است؛ از مضرب ۱۲ ماه یا روش اقساط مساوی ماهانه استفاده کنید."
-    );
-    blocked.qarzMethod = "annual_11m";
-    if (blocked.estimateMeta) {
-      blocked.estimateMeta.qarzMethod = "annual_11m";
-      blocked.estimateMeta.scheduleVerificationStatus = "restricted_unverified";
-      blocked.estimateMeta.isBankSpecificSchedule = false;
-    }
-    return blocked;
-  }
-
   // Traditional CBI 11-Month Annual-Fee-First ("annual_11m")
-  const principalInt = Math.round(principalToman);
-  const feeRateDec = dDiv(dFromNumber(annualFeePercent), dFromNumber(100));
+  const principalInt = principalToman;
 
   // Single-month loan fallback: 1 installment with principal + 1 month pro-rated fee
   if (termMonths === 1) {
@@ -648,21 +836,22 @@ export function calculateQarzAlHasaneh(
     let principalForMonth = 0;
 
     if (isFeeStart && blockLen !== undefined) {
-      // CBI Qarz-al-Hasaneh Directive: annual fee applies to remaining principal; never charge fee on a zero-balance loan.
-      // Multiply before dividing to avoid repeating-decimal truncation at half-Toman boundaries (e.g., 125 * 33 / 66)
+      // Conservative ledger-consistent rule: annual fee accrues strictly on the actual posted
+      // remaining balance at block start (never on zero or phantom already-repaid principal).
+      // For rate <= 4% and remainingBalance >= 1, round(B * rate * blockLen / 12) < B mathematically.
       if (remainingBalance <= 0) {
         interestForMonth = 0;
       } else {
-        const remainingPrincipalMonths = principalCount - principalMonthsPaid;
-        const exactBlockStartPrincipal =
-          principalMonthsPaid === 0
-            ? dFromNumber(principalInt)
-            : dDiv(
-                dMul(dFromNumber(principalInt), dFromNumber(remainingPrincipalMonths)),
-                dFromNumber(principalCount)
-              );
-        const periodRatio = dDiv(dFromNumber(blockLen), dFromNumber(12));
-        interestForMonth = dRoundInt(dMul(dMul(exactBlockStartPrincipal, feeRateDec), periodRatio));
+        // Multiply before dividing by 1200 to avoid repeating-decimal truncation of blockLen / 12 (e.g., 10 / 12)
+        interestForMonth = dRoundInt(
+          dDiv(
+            dMul(
+              dMul(dFromNumber(remainingBalance), dFromNumber(annualFeePercent)),
+              dFromNumber(blockLen)
+            ),
+            dFromNumber(1200)
+          )
+        );
       }
       annualFeeInstallments.push(interestForMonth);
       if (m === 1) firstYearFee = interestForMonth;
@@ -693,7 +882,24 @@ export function calculateQarzAlHasaneh(
     }
   }
 
-  const uncertainties: string[] = [];
+  const totalCheckOk = isSafeMonetary(totalPayment) && isSafeMonetary(totalFee) && isSafeMonetary(basePrincipalInstallment);
+  if (!totalCheckOk) {
+    const blocked = buildZeroResult(
+      "equal",
+      principalInt,
+      annualFeePercent,
+      termMonths,
+      "qarz_al_hasaneh",
+      "MONETARY_OVERFLOW",
+      "نتیجه محاسبه از محدوده عدد صحیح امن ریالی فراتر می‌رود."
+    );
+    blocked.qarzMethod = "annual_11m";
+    return blocked;
+  }
+
+  const uncertainties: string[] = [
+    "مبنای کارمزد سالانه در این پیاده‌سازی، مانده واقعی ثبت‌شده اصل بدهی در ابتدای هر سال است (محافظه‌کارانه؛ متن اصلی بخشنامه ۸۸/۲۳۳۲۹۴ جهت تطبیق جزئیات هنوز دریافت نشده است).",
+  ];
   if (isPartialYear) {
     uncertainties.push(
       "برآورد نمونه غیرقراردادی: برای مدت‌های غیرمضرب ۱۲ ماه در روش ۱۱ ماهه، کارمزد دوره پایانی به‌صورت نسبی محاسبه شده و ممکن است در برخی بانک‌ها به‌صورت کامل یا متفاوت وصول شود."
@@ -722,7 +928,7 @@ export function calculateQarzAlHasaneh(
       isBankSpecificSchedule: !isPartialYear,
       calculationBasis: isPartialYear
         ? "برآورد نمونه تناسبی قرض‌الحسنه ۱۱ ماهه (دوره غیرمضرب ۱۲ — غیرقراردادی)"
-        : "قرض‌الحسنه سنتی بانک مرکزی (بخشنامه ۸۸/۲۳۳۲۹۴ — روش ۱۱ ماهه): ۱۱ قسط اصل وام در سال + ۱ قسط کارمزد سالانه در ماه اول هر سال",
+        : "قرض‌الحسنه الگوی سنتی ۱۱ ماهه (۱۱ قسط اصل + ۱ قسط کارمزد سالانه بر مانده واقعی؛ منسوب به بخشنامه ۸۸/۲۳۳۲۹۴)",
       regularMonthlyPayment: basePrincipalInstallment,
       firstYearFeeInstallment: firstYearFee,
       annualFeeInstallments,
@@ -745,6 +951,17 @@ export function calculateCommercialAnnuity(
   contractType: Exclude<ContractType, "qarz_al_hasaneh"> = "morabaha",
   includeSchedule = false
 ): LoanCalculationResult {
+  if (!isOneOf(VALID_COMMERCIAL_CONTRACTS, contractType)) {
+    return buildZeroResult(
+      "equal",
+      principalToman,
+      annualRatePercent,
+      termMonths,
+      "morabaha",
+      "INVALID_CONTRACT_TYPE",
+      `نوع عقد تجاری (contractType) نامعتبر است. مقادیر مجاز: ${VALID_COMMERCIAL_CONTRACTS.join(", ")}`
+    );
+  }
   return runExactAnnuity(principalToman, annualRatePercent, termMonths, contractType, includeSchedule);
 }
 
@@ -767,9 +984,48 @@ export function calculateEqualInstallments(
   const opts: EqualInstallmentOptions =
     typeof includeScheduleOrOptions === "boolean"
       ? { includeSchedule: includeScheduleOrOptions }
-      : includeScheduleOrOptions;
+      : includeScheduleOrOptions && typeof includeScheduleOrOptions === "object"
+      ? includeScheduleOrOptions
+      : {};
 
-  const includeSchedule = Boolean(opts.includeSchedule);
+  if (opts.contractType !== undefined && !isOneOf(VALID_CONTRACT_TYPES, opts.contractType)) {
+    return buildZeroResult(
+      "equal",
+      principalToman,
+      annualRatePercent,
+      termMonths,
+      "morabaha",
+      "INVALID_CONTRACT_TYPE",
+      `نوع عقد بانکی (contractType) نامعتبر است. مقادیر مجاز: ${VALID_CONTRACT_TYPES.join(", ")}`
+    );
+  }
+  if (opts.qarzMethod !== undefined && !isOneOf(VALID_QARZ_METHODS, opts.qarzMethod)) {
+    return buildZeroResult(
+      "equal",
+      principalToman,
+      annualRatePercent,
+      termMonths,
+      opts.contractType ?? "morabaha",
+      "INVALID_QARZ_METHOD",
+      `روش تقسیط قرض‌الحسنه (qarzMethod) نامعتبر است. مقادیر مجاز: ${VALID_QARZ_METHODS.join(", ")}`
+    );
+  }
+  if (
+    opts.partialYearPolicy !== undefined &&
+    !isOneOf(VALID_PARTIAL_YEAR_POLICIES, opts.partialYearPolicy)
+  ) {
+    return buildZeroResult(
+      "equal",
+      principalToman,
+      annualRatePercent,
+      termMonths,
+      opts.contractType ?? "morabaha",
+      "INVALID_PARTIAL_YEAR_POLICY",
+      `سیاست دوره غیرمضرب ۱۲ ماه (partialYearPolicy) نامعتبر است. مقادیر مجاز: ${VALID_PARTIAL_YEAR_POLICIES.join(", ")}`
+    );
+  }
+
+  const includeSchedule = opts.includeSchedule === true;
   const contractType = resolveDefaultContractType(annualRatePercent, opts.contractType);
 
   if (contractType === "qarz_al_hasaneh") {
@@ -816,20 +1072,32 @@ export function calculateSteppedInstallments(
       "تقسیط پلکانی تجاری مختص عقود مبادله‌ای است و بر تسهیلات قرض‌الحسنه اعمال نمی‌شود."
     );
   }
-  if (!Number.isFinite(principalToman) || principalToman < 1 || !Number.isInteger(termMonths) || termMonths <= 0) {
+  if (!isOneOf(VALID_COMMERCIAL_CONTRACTS, contractType)) {
+    return buildZeroResult(
+      "stepped",
+      principalToman,
+      annualRatePercent,
+      termMonths,
+      "morabaha",
+      "INVALID_CONTRACT_TYPE",
+      `نوع عقد تجاری (contractType) نامعتبر است. مقادیر مجاز: ${VALID_COMMERCIAL_CONTRACTS.join(", ")}`
+    );
+  }
+  if (!isValidPrincipalInt(principalToman) || !isValidTermInt(termMonths)) {
+    const badPrincipal = !isValidPrincipalInt(principalToman);
     return buildZeroResult(
       "stepped",
       principalToman,
       annualRatePercent,
       termMonths,
       contractType,
-      !Number.isFinite(principalToman) || principalToman < 1 ? "INVALID_PRINCIPAL" : "INVALID_TERM",
-      !Number.isFinite(principalToman) || principalToman < 1
-        ? "مبلغ اصل وام باید حداقل ۱ تومان و عددی معتبر باشد."
-        : "تعداد ماه‌های بازپرداخت باید عدد صحیح مثبت باشد."
+      badPrincipal ? "INVALID_PRINCIPAL" : "INVALID_TERM",
+      badPrincipal
+        ? `مبلغ اصل وام باید عدد صحیح معتبر بین ۱ تا ${MAX_PRINCIPAL_TOMAN.toLocaleString("en-US")} تومان باشد.`
+        : `تعداد ماه‌های بازپرداخت باید عدد صحیح بین ۱ تا ${MAX_TERM_MONTHS} ماه باشد.`
     );
   }
-  if (!Number.isFinite(annualRatePercent) || annualRatePercent < 0 || annualRatePercent > 100) {
+  if (!isValidRate(annualRatePercent)) {
     return buildZeroResult(
       "stepped",
       principalToman,
@@ -840,7 +1108,7 @@ export function calculateSteppedInstallments(
       "نرخ سود سالانه نامعتبر است."
     );
   }
-  if (!Number.isFinite(annualStepPercent) || annualStepPercent < 0 || annualStepPercent > 50) {
+  if (!Number.isFinite(annualStepPercent) || annualStepPercent < 0 || annualStepPercent > MAX_STEP_PERCENT) {
     return buildZeroResult(
       "stepped",
       principalToman,
@@ -852,7 +1120,18 @@ export function calculateSteppedInstallments(
     );
   }
 
-  const principalInt = Math.round(principalToman);
+  const principalInt = principalToman;
+  if (annualRatePercent === 0 && termMonths > 1 && principalInt < termMonths) {
+    return buildZeroResult(
+      "stepped",
+      principalInt,
+      annualRatePercent,
+      termMonths,
+      contractType,
+      "INTEGER_ROUNDING_UNREPRESENTABLE",
+      "در نرخ صفر درصد، امکان توزیع مبلغ اصل کمتر از تعداد اقساط به‌صورت عدد صحیح مثبت تومان وجود ندارد."
+    );
+  }
   const pDec = dFromNumber(principalInt);
   const annualRateDec = dFromNumber(annualRatePercent);
   const twelveHundredDec = dFromNumber(1200);
@@ -916,14 +1195,14 @@ export function calculateSteppedInstallments(
       lastMonthPayment = paymentForMonth;
     } else {
       principalForMonth = Math.min(balance, Math.max(0, scheduledPayment - interestForMonth));
-      if (annualRatePercent > 0 && balance > 0 && principalForMonth === 0) {
+      if (balance > 0 && principalForMonth === 0) {
         zeroPrincipalStall = true;
       }
       paymentForMonth = principalForMonth + interestForMonth;
     }
 
     balance -= principalForMonth;
-    if (annualRatePercent > 0 && !isLast && balance === 0) {
+    if (!isLast && balance === 0) {
       earlyPayoff = true;
     }
     totalPayment += paymentForMonth;
@@ -941,11 +1220,10 @@ export function calculateSteppedInstallments(
   }
 
   if (
-    annualRatePercent > 0 &&
     termMonths > 1 &&
     (zeroPrincipalStall ||
       earlyPayoff ||
-      (lastScheduledPayment > 0 && Math.abs(lastMonthPayment - lastScheduledPayment) * 4 > lastScheduledPayment))
+      (lastScheduledPayment > 0 && Math.abs(lastMonthPayment - lastScheduledPayment) * 20 > lastScheduledPayment))
   ) {
     return buildZeroResult(
       "stepped",
@@ -954,7 +1232,35 @@ export function calculateSteppedInstallments(
       termMonths,
       contractType,
       "INTEGER_ROUNDING_UNREPRESENTABLE",
-      "به دلیل انباشت خطای گردکردن عدد صحیح تومان در این ترکیب مبلغ، نرخ سود، پلکان و مدت بازپرداخت، برنامه اقساط به تسویه زودهنگام یا انحراف بیش از ۲۵٪ در قسط پایانی منجر می‌شود. نرخ، مدت بازپرداخت یا مبلغ را اصلاح کنید."
+      "به دلیل انباشت خطای گردکردن عدد صحیح تومان در این ترکیب مبلغ، نرخ سود، پلکان و مدت بازپرداخت، برنامه اقساط به توقف استهلاک، تسویه زودهنگام یا انحراف بیش از ۵٪ در قسط پایانی منجر می‌شود. نرخ، مدت بازپرداخت یا مبلغ را اصلاح کنید."
+    );
+  }
+
+  if (!isSafeMonetary(totalPayment) || !isSafeMonetary(totalInterest) || !isSafeMonetary(firstMonthPayment)) {
+    return buildZeroResult(
+      "stepped",
+      principalInt,
+      annualRatePercent,
+      termMonths,
+      contractType,
+      "MONETARY_OVERFLOW",
+      "نتیجه محاسبه از محدوده عدد صحیح امن ریالی فراتر می‌رود."
+    );
+  }
+
+  const steppedUncertainties: string[] = [];
+  if (annualRatePercent > 0 && totalInterest === 0) {
+    steppedUncertainties.push(
+      "به دلیل کوچک بودن مبلغ یا نرخ سود، سود ماهانه در دقت عدد صحیح تومان به صفر گرد شده است (اصل بدهی دقیقاً تسویه می‌شود)."
+    );
+  }
+  if (
+    termMonths > 1 &&
+    lastScheduledPayment > 0 &&
+    Math.abs(lastMonthPayment - lastScheduledPayment) * 1000 > lastScheduledPayment
+  ) {
+    steppedUncertainties.push(
+      `به دلیل گردکردن عدد صحیح تومان در طول دوره، قسط پایانی ${Math.abs(lastMonthPayment - lastScheduledPayment).toLocaleString("en-US")} تومان با قسط برنامه‌ریزی‌شده سال آخر تفاوت دارد.`
     );
   }
 
@@ -980,6 +1286,7 @@ export function calculateSteppedInstallments(
       totalPaymentRial: toRial(totalPayment),
       excludedCharges: EXCLUDED_BANK_CHARGES,
       bankVarianceNote: BANK_VARIANCE_NOTE,
+      ...(steppedUncertainties.length > 0 ? { uncertainties: steppedUncertainties } : {}),
     },
   };
 }
@@ -1006,8 +1313,44 @@ export function calculateEarlySettlement(
   settledAtMonth: number,
   options: EarlySettlementOptions = {}
 ): LoanCalculationResult {
+  if (options.contractType !== undefined && !isOneOf(VALID_CONTRACT_TYPES, options.contractType)) {
+    return buildZeroResult(
+      "early_settlement",
+      principalToman,
+      annualRatePercent,
+      termMonths,
+      "morabaha",
+      "INVALID_CONTRACT_TYPE",
+      `نوع عقد بانکی (contractType) نامعتبر است. مقادیر مجاز: ${VALID_CONTRACT_TYPES.join(", ")}`
+    );
+  }
+  if (options.qarzMethod !== undefined && !isOneOf(VALID_QARZ_METHODS, options.qarzMethod)) {
+    return buildZeroResult(
+      "early_settlement",
+      principalToman,
+      annualRatePercent,
+      termMonths,
+      options.contractType ?? "morabaha",
+      "INVALID_QARZ_METHOD",
+      `روش تقسیط قرض‌الحسنه (qarzMethod) نامعتبر است. مقادیر مجاز: ${VALID_QARZ_METHODS.join(", ")}`
+    );
+  }
+  if (
+    options.partialYearPolicy !== undefined &&
+    !isOneOf(VALID_PARTIAL_YEAR_POLICIES, options.partialYearPolicy)
+  ) {
+    return buildZeroResult(
+      "early_settlement",
+      principalToman,
+      annualRatePercent,
+      termMonths,
+      options.contractType ?? "morabaha",
+      "INVALID_PARTIAL_YEAR_POLICY",
+      `سیاست دوره غیرمضرب ۱۲ ماه (partialYearPolicy) نامعتبر است. مقادیر مجاز: ${VALID_PARTIAL_YEAR_POLICIES.join(", ")}`
+    );
+  }
   const contractType = resolveDefaultContractType(annualRatePercent, options.contractType);
-  if (!Number.isFinite(principalToman) || principalToman < 1) {
+  if (!isValidPrincipalInt(principalToman)) {
     return buildZeroResult(
       "early_settlement",
       principalToman,
@@ -1015,10 +1358,10 @@ export function calculateEarlySettlement(
       termMonths,
       contractType,
       "INVALID_PRINCIPAL",
-      "مبلغ اصل وام باید حداقل ۱ تومان و عددی معتبر باشد."
+      `مبلغ اصل وام باید عدد صحیح معتبر بین ۱ تا ${MAX_PRINCIPAL_TOMAN.toLocaleString("en-US")} تومان باشد.`
     );
   }
-  if (!Number.isInteger(termMonths) || termMonths <= 1) {
+  if (!isValidTermInt(termMonths, 2)) {
     return buildZeroResult(
       "early_settlement",
       principalToman,
@@ -1026,7 +1369,7 @@ export function calculateEarlySettlement(
       termMonths,
       contractType,
       "INVALID_SETTLED_MONTH",
-      "محاسبه تسویه پیش از موعد نیازمند دوره بازپرداخت حداقل ۲ ماهه است."
+      `محاسبه تسویه پیش از موعد نیازمند دوره بازپرداخت صحیح بین ۲ تا ${MAX_TERM_MONTHS} ماه است.`
     );
   }
 
@@ -1210,7 +1553,7 @@ export function calculateEarlySettlement(
       }),
       calculationBasis: isQarz
         ? "تسویه پیش از موعد قرض‌الحسنه: بخشودگی ۱۰۰٪ کارمزد سال‌های آتیِ وصول‌نشده (بدون فرض استرداد کارمزد سال جاری)"
-        : "تسویه پیش از موعد عقود غیرمشارکتی (بخشنامه ۰۰/۲۵۶۰۶۸ مورخ ۱۴۰۰/۰۹/۰۴): حداقل ۹۰٪ بخشودگی سود مستتر اقساط مشمول (مدل محافظه‌کارانه: دقیقاً کف ۹۰٪)",
+        : "تسویه پیش از موعد عقود غیرمشارکتی (مبنا: کف ۹۰٪ سود مستتر منسوب به بخشنامه ۰۰/۲۵۶۰۶۸؛ پیوست رسمی در بازبینی مستقل دریافت نشده)",
       uncertainties,
     },
   };
@@ -1226,6 +1569,28 @@ export function calculateMarriageLoan(
   tier: MarriageTier = "standard_300",
   qarzMethod: QarzMethod = "annual_11m"
 ): LoanCalculationResult {
+  if (!isOneOf(VALID_MARRIAGE_TIERS, tier)) {
+    return buildZeroResult(
+      "marriage",
+      0,
+      0,
+      0,
+      "qarz_al_hasaneh",
+      "INVALID_MARRIAGE_TIER",
+      `نوع سهمیه وام ازدواج نامعتبر است. مقادیر مجاز: ${VALID_MARRIAGE_TIERS.join(", ")}`
+    );
+  }
+  if (!isOneOf(VALID_QARZ_METHODS, qarzMethod)) {
+    return buildZeroResult(
+      "marriage",
+      0,
+      0,
+      0,
+      "qarz_al_hasaneh",
+      "INVALID_QARZ_METHOD",
+      `روش تقسیط قرض‌الحسنه (qarzMethod) نامعتبر است. مقادیر مجاز: ${VALID_QARZ_METHODS.join(", ")}`
+    );
+  }
   const isCouple = tier === "couple_600" || tier === "couple_700";
   if (isCouple) {
     const perSpousePrincipal = tier === "couple_700" ? 350_000_000 : 300_000_000;
@@ -1320,13 +1685,67 @@ export function calculateOverduePenalty(
   daysInYear: 365 | 366 = 365,
   options: OverduePenaltyOptions = {}
 ): OverduePenaltyResult {
-  const safeOverdue = Math.max(0, Math.round(overdueInstallmentToman || 0));
-  const safeRate = Math.max(0, contractRatePercent || 0);
+  const rawAmtFinite = typeof overdueInstallmentToman === "number" && Number.isFinite(overdueInstallmentToman);
+  const safeOverdue = rawAmtFinite ? Math.max(0, Math.round(overdueInstallmentToman)) : 0;
+  const safeRate = typeof contractRatePercent === "number" && Number.isFinite(contractRatePercent)
+    ? Math.max(0, contractRatePercent)
+    : 0;
+  const regBasis = "بخشنامه ۰۵/۲۰۶۷۷۵ بانک مرکزی (۱۴۰۵/۰۸/۱۱) — مصوب ۱۴۰۵/۰۷/۲۸ هیأت عالی";
+
+  if (options.penaltyBaseType !== undefined && !isOneOf(VALID_PENALTY_BASE_TYPES, options.penaltyBaseType)) {
+    return {
+      overdueInstallmentToman: safeOverdue,
+      overdueBaseAmountToman: safeOverdue,
+      penaltyBaseType: "overdue_balance_principal_and_profit",
+      baseDisclosure: buildBaseDisclosure("overdue_balance_principal_and_profit"),
+      contractRatePercent: safeRate,
+      penaltySpreadPercent: 0,
+      effectivePenaltyRatePercent: 0,
+      lateDays: 0,
+      daysInYear: daysInYear === 366 ? 366 : 365,
+      penaltyToman: null,
+      penaltyTier: "custom_spread",
+      totalDueWithPenaltyToman: null,
+      isDefinitiveLegalAmount: false,
+      penaltyCalculationStatus: "invalid_input",
+      regulatoryBasis: regBasis,
+      errorCode: "INVALID_PENALTY_BASE_TYPE",
+      errorMessage: `نوع مبنای جریمه (penaltyBaseType) نامعتبر است. مقادیر مجاز: ${VALID_PENALTY_BASE_TYPES.join(", ")}`,
+    };
+  }
   const penaltyBaseType: PenaltyBaseType =
     options.penaltyBaseType ?? "overdue_balance_principal_and_profit";
   const baseDisclosure = buildBaseDisclosure(penaltyBaseType);
   const hasFullLegalBase = penaltyBaseType === "overdue_balance_principal_and_profit";
-  const regBasis = "بخشنامه ۰۵/۲۰۶۷۷۵ بانک مرکزی (۱۴۰۵/۰۸/۱۱) — مصوب ۱۴۰۵/۰۷/۲۸ هیأت عالی";
+
+  if (options.contractType !== undefined && !isOneOf(VALID_CONTRACT_TYPES, options.contractType)) {
+    return {
+      overdueInstallmentToman: safeOverdue,
+      overdueBaseAmountToman: safeOverdue,
+      penaltyBaseType,
+      baseDisclosure,
+      contractRatePercent: safeRate,
+      penaltySpreadPercent: 0,
+      effectivePenaltyRatePercent: 0,
+      lateDays: 0,
+      daysInYear: daysInYear === 366 ? 366 : 365,
+      penaltyToman: null,
+      penaltyTier: "custom_spread",
+      totalDueWithPenaltyToman: null,
+      isDefinitiveLegalAmount: false,
+      penaltyCalculationStatus: "invalid_input",
+      regulatoryBasis: regBasis,
+      errorCode: "INVALID_CONTRACT_TYPE",
+      errorMessage: `نوع عقد بانکی (contractType) نامعتبر است. مقادیر مجاز: ${VALID_CONTRACT_TYPES.join(", ")}`,
+    };
+  }
+
+  // Consistent contract inference across calculateEqualInstallments, calculateEarlySettlement,
+  // and calculateOverduePenalty: omitted contractType defaults to qarz_al_hasaneh when rate <= 4%.
+  const resolvedContractType: ContractType =
+    penaltySpreadPercent === undefined
+      ? resolveDefaultContractType(safeRate, options.contractType)
+      : options.contractType ?? (safeRate <= MAX_QARZ_RATE_PERCENT ? "qarz_al_hasaneh" : "morabaha");
 
   if (daysInYear !== 365 && daysInYear !== 366) {
     return {
@@ -1462,16 +1881,17 @@ export function calculateOverduePenalty(
   if (effectiveDays === 0) effectiveDays = 0; // Normalize -0 to +0
 
   if (
-    !Number.isFinite(overdueInstallmentToman) ||
+    !rawAmtFinite ||
     overdueInstallmentToman < 0 ||
-    !Number.isFinite(contractRatePercent) ||
-    contractRatePercent < 0 ||
-    (penaltySpreadPercent !== undefined && (!Number.isFinite(penaltySpreadPercent) || penaltySpreadPercent < 0))
+    safeOverdue > MAX_PRINCIPAL_TOMAN ||
+    !isSafeMonetary(safeOverdue) ||
+    !isValidRate(contractRatePercent) ||
+    (penaltySpreadPercent !== undefined && !isValidRate(penaltySpreadPercent, MAX_PENALTY_SPREAD_PERCENT))
   ) {
     const errCode =
-      !Number.isFinite(overdueInstallmentToman) || overdueInstallmentToman < 0
+      !rawAmtFinite || overdueInstallmentToman < 0 || safeOverdue > MAX_PRINCIPAL_TOMAN || !isSafeMonetary(safeOverdue)
         ? "INVALID_OVERDUE_AMOUNT"
-        : !Number.isFinite(contractRatePercent) || contractRatePercent < 0
+        : !isValidRate(contractRatePercent)
         ? "INVALID_RATE"
         : "INVALID_PENALTY_SPREAD";
     return {
@@ -1493,7 +1913,38 @@ export function calculateOverduePenalty(
       penaltyCalculationStatus: "invalid_input",
       regulatoryBasis: regBasis,
       errorCode: errCode,
-      errorMessage: "مبلغ پایه جریمه، نرخ قرارداد یا ضریب جریمه نامعتبر است.",
+      errorMessage:
+        errCode === "INVALID_OVERDUE_AMOUNT"
+          ? `مبلغ پایه جریمه باید عدد معتبر بین ۰ تا ${MAX_PRINCIPAL_TOMAN.toLocaleString("en-US")} تومان باشد.`
+          : errCode === "INVALID_RATE"
+          ? "نرخ قرارداد باید عددی بین ۰ تا ۱۰۰ درصد باشد."
+          : `ضریب جریمه سفارشی باید عددی بین ۰ تا ${MAX_PENALTY_SPREAD_PERCENT} درصد باشد.`,
+    };
+  }
+  if (
+    options.contractType === "qarz_al_hasaneh" &&
+    contractRatePercent > MAX_QARZ_RATE_PERCENT
+  ) {
+    return {
+      overdueInstallmentToman: safeOverdue,
+      overdueBaseAmountToman: safeOverdue,
+      penaltyBaseType,
+      baseDisclosure,
+      dueDateJalali: parsedDue ? formatJalaliDate(parsedDue) : undefined,
+      assessmentDateJalali: parsedAssess ? formatJalaliDate(parsedAssess) : undefined,
+      contractRatePercent: safeRate,
+      penaltySpreadPercent: 0,
+      effectivePenaltyRatePercent: 0,
+      lateDays: effectiveDays,
+      daysInYear,
+      penaltyToman: null,
+      penaltyTier: "qarz_fixed_12",
+      totalDueWithPenaltyToman: null,
+      isDefinitiveLegalAmount: false,
+      penaltyCalculationStatus: "invalid_input",
+      regulatoryBasis: regBasis,
+      errorCode: "QARZ_RATE_EXCEEDS_CBI_CAP",
+      errorMessage: "سقف کارمزد قانونی تسهیلات قرض‌الحسنه طبق مصوبات بانک مرکزی حداکثر ۴ درصد سالانه است.",
     };
   }
 
@@ -1506,7 +1957,7 @@ export function calculateOverduePenalty(
   };
 
   if (overdueInstallmentToman === 0 || effectiveDays === 0) {
-    const isQarzZero = options.contractType === "qarz_al_hasaneh" && penaltySpreadPercent === undefined;
+    const isQarzZero = resolvedContractType === "qarz_al_hasaneh" && penaltySpreadPercent === undefined;
     const qarzZeroCapDec = dSub(dFromNumber(12), dFromNumber(safeRate));
     const qarzZeroCap = qarzZeroCapDec > BigInt(0) ? decToNumber(qarzZeroCapDec) : 0;
     const zeroSpread = isQarzZero
@@ -1530,7 +1981,7 @@ export function calculateOverduePenalty(
       lateDays: effectiveDays,
       daysInYear,
       penaltyToman: 0,
-      penaltyTier: options.contractType === "qarz_al_hasaneh" ? "qarz_fixed_12" : "current_delay_2m",
+      penaltyTier: isQarzZero ? "qarz_fixed_12" : "current_delay_2m",
       totalDueWithPenaltyToman: safeOverdue,
       isDefinitiveLegalAmount: effectiveDays === 0 && hasFullLegalBase && overdueInstallmentToman > 0,
       penaltyCalculationStatus: "verified_within_scope",
@@ -1549,6 +2000,29 @@ export function calculateOverduePenalty(
     const penaltyToman = dRoundInt(
       dDiv(dMul(dMul(amountDec, effectiveRateDec), dFromNumber(effectiveDays)), denom)
     );
+    if (!isSafeMonetary(penaltyToman) || !isSafeMonetary(safeOverdue + penaltyToman)) {
+      return {
+        overdueInstallmentToman: safeOverdue,
+        overdueBaseAmountToman: safeOverdue,
+        penaltyBaseType,
+        baseDisclosure,
+        dueDateJalali: parsedDue ? formatJalaliDate(parsedDue) : undefined,
+        assessmentDateJalali: parsedAssess ? formatJalaliDate(parsedAssess) : undefined,
+        contractRatePercent,
+        penaltySpreadPercent,
+        effectivePenaltyRatePercent: effectiveRate,
+        lateDays: effectiveDays,
+        daysInYear,
+        penaltyToman: null,
+        penaltyTier: "custom_spread",
+        totalDueWithPenaltyToman: null,
+        isDefinitiveLegalAmount: false,
+        penaltyCalculationStatus: "invalid_input",
+        regulatoryBasis: "محاسبه با ضریب جریمه سفارشی کاربر",
+        errorCode: "MONETARY_OVERFLOW",
+        errorMessage: "نتیجه محاسبه جریمه از محدوده عدد صحیح امن ریالی فراتر می‌رود.",
+      };
+    }
     return {
       overdueInstallmentToman: safeOverdue,
       overdueBaseAmountToman: safeOverdue,
@@ -1573,7 +2047,7 @@ export function calculateOverduePenalty(
   }
 
   // CBI Circular 05/206775 Art. 9.5: Qarz-al-Hasaneh fixed 12% (independent of month boundaries)
-  if (options.contractType === "qarz_al_hasaneh") {
+  if (resolvedContractType === "qarz_al_hasaneh") {
     const fixedRate = 12;
     const penaltyToman = dRoundInt(
       dDiv(dMul(dMul(amountDec, dFromNumber(fixedRate)), dFromNumber(effectiveDays)), denom)

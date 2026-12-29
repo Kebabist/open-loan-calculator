@@ -87,7 +87,9 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "axe-core": "^4.10.2",
     "lucide-react": "^0.454.0",
+    "playwright": "^1.50.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tsx": "^4.19.0",
@@ -98,6 +100,11 @@
     "clean": "node -e \"import('node:fs').then(fs=>fs.rmSync('dist',{recursive:true,force:true}))\"",
     "prepack": "npm run build",
     "typecheck": "tsc -p tsconfig.esm.json --noEmit",
-    "test": "node tests/esm-cjs-smoke.mjs && node tests/esm-cjs-smoke.cjs && node tests/compliance-and-leak-check.mjs && tsx tests/differential-parity.test.ts && tsx tests/api-parity.test.ts"
+    "typecheck:cjs": "tsc -p tsconfig.cjs.json --noEmit",
+    "test": "node tests/esm-cjs-smoke.mjs && node tests/esm-cjs-smoke.cjs && node tests/compliance-and-leak-check.mjs && tsx tests/differential-parity.test.ts && tsx tests/api-parity.test.ts",
+    "test:edge": "tsx tests/audit-edge-and-property.test.ts",
+    "test:oracle": "python3 tests/audit-oracle.py",
+    "test:browser": "node tests/browser/verify-ui.mjs",
+    "test:a11y": "node tests/browser/verify-a11y.mjs"
   }
 }

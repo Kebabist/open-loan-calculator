@@ -383,7 +383,7 @@ export function LoanCalculator({
   const termInputId = `${uid}-term`;
 
   return (
-    <div
+    <section
       dir={dir}
       className={`olc-root ${className}`.trim()}
       aria-label={labels.containerAriaLabel}
@@ -1089,7 +1089,7 @@ export function LoanCalculator({
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
