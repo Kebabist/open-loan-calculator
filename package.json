@@ -103,7 +103,7 @@
     "typecheck:cjs": "tsc -p tsconfig.cjs.json --noEmit",
     "test": "node tests/esm-cjs-smoke.mjs && node tests/esm-cjs-smoke.cjs && node tests/compliance-and-leak-check.mjs && tsx tests/differential-parity.test.ts && tsx tests/api-parity.test.ts",
     "test:edge": "tsx tests/audit-edge-and-property.test.ts",
-    "test:oracle": "python3 tests/audit-oracle.py",
+    "test:oracle": "node scripts/run-oracle.mjs",
     "test:browser": "node tests/browser/verify-ui.mjs",
     "test:a11y": "node tests/browser/verify-a11y.mjs"
   }

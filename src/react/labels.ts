@@ -127,7 +127,7 @@ export const faIRLabels: CalculatorLabels = {
     early_settlement: "تسویه زودتر",
     marriage: "وام ازدواج",
   },
-  marriageNoticeTitle: "وام قرض‌الحسنه ازدواج (بودجه ۱۴۰۵):",
+  marriageNoticeTitle: "وام قرض‌الحسنه ازدواج (سهمیه‌های گزارش‌شده ۱۴۰۵):",
   marriageNoticeBody:
     "کارمزد ۴٪ سالانه با بازپرداخت ۱۰ ساله (۱۲۰ ماه)؛ در الگوی سنتی بانک مرکزی، ۱۱۰ قسط ماهانه اصل وام و ۱۰ قسط کارمزد در ماه اول هر سال دریافت می‌شود. در سهمیه زوجین، محاسبه بر مبنای تجمیع ۲ قرارداد مستقل انجام می‌شود.",
   marriageTierLabel: "انتخاب سقف تسهیلات ازدواج:",
@@ -178,9 +178,9 @@ export const faIRLabels: CalculatorLabels = {
   settlementInstallmentWord: "قسط",
   settlementOfWord: "از",
   settlementQarzNote:
-    "در تسهیلات قرض‌الحسنه طبق بخشنامه بانک مرکزی، کارمزد دوره‌های آتی ۱۰۰٪ بخشیده می‌شود و قابل مطالبه نیست.",
+    "در برآورد تسهیلات قرض‌الحسنه، کارمزد دوره‌های آتیِ وصول‌نشده ۱۰۰٪ بخشیده می‌شود و قابل مطالبه نیست (تطبیق با ضوابط رسمی بانک عامل ضروری است).",
   settlementCommercialNote:
-    "طبق بخشنامه ۰۰/۲۵۶۰۶۸ مورخ ۴ آذر ۱۴۰۰ بانک مرکزی، در عقود غیرمشارکتی حداقل ۹۰٪ سود مستتر اقساط آتی (مشروط به پرداخت حداقل یک قسط و یک ماه زودتر از سررسید) مسترد می‌شود.",
+    "طبق گزارش منسوب به بخشنامه ۰۰/۲۵۶۰۶۸ مورخ ۴ آذر ۱۴۰۰ (متن نامه در آرشیو ثانویه؛ پیوست رسمی تأیید نشده)، در عقود غیرمشارکتی حداقل ۹۰٪ سود مستتر اقساط آتی (مشروط به پرداخت حداقل یک قسط و یک ماه زودتر از سررسید) مسترد می‌شود.",
   resultsHeading: "برآورد مالی و خروجی اقساط",
   steppedFirstYearLabel: "مبلغ قسط سال اول (شروع):",
   steppedLastYearLabel: "قسط سال پایانی:",
@@ -193,7 +193,7 @@ export const faIRLabels: CalculatorLabels = {
   settlementCommercialRetainedLabel: "۱۰٪ سود مستتر باقی‌مانده (سقف نگه‌داشت):",
   settlementAlreadyCollectedFeeLabel: "کارمزد سال جاری (وصول‌شده؛ غیرمسترد در برآورد):",
   settlementCommercialFootnote:
-    "مطابق بخشنامه ۰۰/۲۵۶۰۶۸، مشمولیت بخشودگی حداقل ۹۰٪ منوط به پرداخت حداقل ۱ قسط کامل و حداقل ۱ ماه پیش از سررسید واقعی است (در این برآورد، کف ۹۰٪ و تفسیر محافظه‌کارانه «یک ماه تقویمی شمسی» اعمال می‌شود).",
+    "بر اساس مفاد منسوب به بخشنامه ۰۰/۲۵۶۰۶۸ (پیوست رسمی در بازبینی مستقل دریافت نشده)، مشمولیت بخشودگی حداقل ۹۰٪ منوط به پرداخت حداقل ۱ قسط کامل و حداقل ۱ ماه پیش از سررسید واقعی است (در این برآورد، کف ۹۰٪ و تفسیر محافظه‌کارانه «یک ماه تقویمی شمسی» اعمال می‌شود).",
   annual11mMonthlyLabel: "قسط ماهانه عادی (۱۱ ماه در سال — اصل وام)",
   coupleContractsSuffix: "مجموع ۲ قرارداد",
   equivalentLabel: "معادل ریالی:",
@@ -282,7 +282,7 @@ export const enUSLabels: CalculatorLabels = {
     early_settlement: "Early Settlement",
     marriage: "Marriage Loan",
   },
-  marriageNoticeTitle: "Qarz-al-Hasaneh Marriage Loan (1405 Budget):",
+  marriageNoticeTitle: "Qarz-al-Hasaneh Marriage Loan (Reported 1405 Tiers):",
   marriageNoticeBody:
     "4% annual fee over 10 years (120 months). In the traditional CBI 11-month schedule, principal is paid over 110 monthly installments and annual fees are due in month 1 of each year. Couple tiers aggregate 2 independent contracts.",
   marriageTierLabel: "Select marriage loan tier:",
@@ -332,9 +332,9 @@ export const enUSLabels: CalculatorLabels = {
   settlementInstallmentWord: "Month",
   settlementOfWord: "of",
   settlementQarzNote:
-    "Under CBI Qarz-al-Hasaneh rules, future uncollected fees are waived 100% upon full settlement.",
+    "In this Qarz-al-Hasaneh estimate, future uncollected fees are waived 100% upon full settlement (verify exact terms with the lending bank).",
   settlementCommercialNote:
-    "Under CBI Circular 00/256068 (1400/09/04), commercial contracts rebate at least 90% of implicit unearned profit (assuming ≥1 full installment paid and ≥1 calendar month early).",
+    "Per reported CBI Circular 00/256068 (1400/09/04; cover letter via secondary archive, official annex PDF pending verification), commercial contracts rebate at least 90% of implicit unearned profit (assuming ≥1 full installment paid and ≥1 calendar month early).",
   resultsHeading: "Estimate Summary",
   steppedFirstYearLabel: "Year 1 Monthly Payment:",
   steppedLastYearLabel: "Final Year Payment:",
@@ -347,7 +347,7 @@ export const enUSLabels: CalculatorLabels = {
   settlementCommercialRetainedLabel: "10% retained unearned profit:",
   settlementAlreadyCollectedFeeLabel: "Current-year upfront fee (unverified refund):",
   settlementCommercialFootnote:
-    "Circular 00/256068 eligibility requires ≥1 full installment and ≥1 calendar month before due date (conservatively modeled as 1 Solar Hijri month).",
+    "Reported Circular 00/256068 eligibility (official annex PDF pending verification) requires ≥1 full installment and ≥1 calendar month before due date (conservatively modeled as 1 Solar Hijri month).",
   annual11mMonthlyLabel: "Regular Monthly Payment (11 mo/yr principal)",
   coupleContractsSuffix: "2 contracts combined",
   equivalentLabel: "Equivalent:",

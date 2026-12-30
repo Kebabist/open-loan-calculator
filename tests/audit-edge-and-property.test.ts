@@ -619,9 +619,68 @@ test("REG-IND-A03-A04-zero-rate-pigeonhole-and-tiny-interest-disclosure", () => 
   const tiny = esm.calculateEqualInstallments(50_000, 0.01, 36, { includeSchedule: true, contractType: "morabaha" });
   assert.equal(tiny.errorCode, undefined);
   assert.equal(tiny.totalInterestToman, 0);
-  assert.ok((tiny.estimateMeta?.uncertainties?.length ?? 0) >= 1, "Tiny positive rate rounding to 0 interest must emit disclosure");
+  const ZERO_INTEREST_NOTE = "سود ماهانه در دقت عدد صحیح تومان به صفر گرد شده است";
+  assert.ok(
+    (tiny.estimateMeta?.uncertainties ?? []).some((u) => u.includes(ZERO_INTEREST_NOTE)),
+    "Tiny positive rate rounding to 0 interest must emit the specific zero-interest disclosure (not merely any unrelated uncertainty)"
+  );
   // Confirm 50_000 / 0.01% / 120m (9.59% final-payment adjustment) is rejected under 5% policy
   assert.equal(esm.calculateEqualInstallments(50_000, 0.01, 120, { contractType: "morabaha" }).errorCode, "INTEGER_ROUNDING_UNREPRESENTABLE");
+});
+
+test("REG-REV-A01-null-options-handled-safely-esm-cjs", () => {
+  // Explicit null options match calculateEqualInstallments fallback-to-defaults convention (no TypeError)
+  const qNullE = esm.calculateQarzAlHasaneh(100_000_000, 4, 24, "annual_11m", true, null as never);
+  const qUndefE = esm.calculateQarzAlHasaneh(100_000_000, 4, 24, "annual_11m", true, undefined);
+  const qDefE = esm.calculateQarzAlHasaneh(100_000_000, 4, 24, "annual_11m", true, {});
+  const qNullC = cjs.calculateQarzAlHasaneh(100_000_000, 4, 24, "annual_11m", true, null as never);
+  assert.equal(qNullE.errorCode, undefined);
+  assert.deepEqual(qNullE, qUndefE);
+  assert.deepEqual(qNullE, qDefE);
+  assert.deepEqual(qNullE, qNullC);
+  assert.equal(
+    esm.calculateQarzAlHasaneh(100_000_000, 4, 18, "annual_11m", true, { partialYearPolicy: "bogus" as never }).errorCode,
+    "INVALID_PARTIAL_YEAR_POLICY"
+  );
+
+  const esNullE = esm.calculateEarlySettlement(100_000_000, 18, 12, 6, null as never);
+  const esUndefE = esm.calculateEarlySettlement(100_000_000, 18, 12, 6, undefined);
+  const esDefE = esm.calculateEarlySettlement(100_000_000, 18, 12, 6, {});
+  const esNullC = cjs.calculateEarlySettlement(100_000_000, 18, 12, 6, null as never);
+  assert.equal(esNullE.errorCode, undefined);
+  assert.deepEqual(esNullE, esUndefE);
+  assert.deepEqual(esNullE, esDefE);
+  assert.deepEqual(esNullE, esNullC);
+  assert.equal(
+    esm.calculateEarlySettlement(100_000_000, 18, 12, 6, { contractType: "morabaha" }).errorCode,
+    undefined
+  );
+  assert.equal(
+    esm.calculateEarlySettlement(100_000_000, 18, 12, 6, { contractType: "bogus" as never }).errorCode,
+    "INVALID_CONTRACT_TYPE"
+  );
+
+  const opNullE = esm.calculateOverduePenalty(10_000_000, 18, 30, undefined, 365, null as never);
+  const opUndefE = esm.calculateOverduePenalty(10_000_000, 18, 30, undefined, 365, undefined);
+  const opDefE = esm.calculateOverduePenalty(10_000_000, 18, 30, undefined, 365, {});
+  const opNullC = cjs.calculateOverduePenalty(10_000_000, 18, 30, undefined, 365, null as never);
+  assert.equal(opNullE.errorCode, undefined);
+  assert.deepEqual(opNullE, opUndefE);
+  assert.deepEqual(opNullE, opDefE);
+  assert.deepEqual(opNullE, opNullC);
+  assert.equal(
+    esm.calculateOverduePenalty(10_000_000, 18, 30, undefined, 365, { contractType: "morabaha" }).errorCode,
+    undefined
+  );
+  assert.equal(
+    esm.calculateOverduePenalty(10_000_000, 18, 30, undefined, 365, { penaltyBaseType: "bogus" as never }).errorCode,
+    "INVALID_PENALTY_BASE_TYPE"
+  );
+
+  // Arrays passed as untyped options are also treated safely as empty defaults (matching non-object fallback)
+  assert.deepEqual(esm.calculateQarzAlHasaneh(100_000_000, 4, 24, "annual_11m", true, [] as never), qDefE);
+  assert.deepEqual(esm.calculateEarlySettlement(100_000_000, 18, 12, 6, [] as never), esDefE);
+  assert.deepEqual(esm.calculateOverduePenalty(10_000_000, 18, 30, undefined, 365, [] as never), opDefE);
 });
 
 // =========================================================================

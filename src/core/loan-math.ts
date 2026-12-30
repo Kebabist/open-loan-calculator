@@ -48,6 +48,12 @@ export type LoanMode = "equal" | "stepped" | "early_settlement" | "marriage";
 export type ContractType = "qarz_al_hasaneh" | "morabaha" | "installment_sale" | "joaleh";
 export type QarzMethod = "annual_11m" | "equal_monthly";
 export type PartialYearPolicy = "restrict" | "illustrative_prorated";
+/**
+ * Schedule-pattern status identifiers retained for public API compatibility.
+ * `"verified_full_year"` and `"verified_equal_monthly"` denote modeled schedule-pattern
+ * conformance (full 12-month multiples / equal-monthly math), NOT primary-text legal
+ * certification of Circular 88/233294.
+ */
 export type ScheduleVerificationStatus =
   | "verified_full_year"
   | "verified_equal_monthly"
@@ -607,7 +613,7 @@ function runExactAnnuity(
 
   const basisLabel =
     contractType === "qarz_al_hasaneh"
-      ? "قرض‌الحسنه با اقساط مساوی ماهانه و کارمزد بر مانده بدهی (مدل بانک رسالت / مصوب ۱۴۰۲)"
+      ? "قرض‌الحسنه با اقساط مساوی ماهانه و کارمزد بر مانده بدهی (الگوی رایج اقساط مساوی؛ تطبیق با ضوابط رسمی هر بانک بر عهده کاربر است)"
       : "عقد غیرمشارکتی (مرابحه / فروش اقساطی) با سود بر مانده بدهی (مبنا: نرخ سقف ۲۳٪ منسوب به بخشنامه ۲۸۰۳۷۳/۰۱)";
 
   return {
@@ -646,7 +652,8 @@ function runExactAnnuity(
  * 1A. Qarz-al-Hasaneh Calculation (قرض‌الحسنه)
  * Strictly enforces <= 4% CBI ceiling and distinguishes:
  * - "annual_11m": CBI traditional 11-month principal + annual fee in month 1, 13, 25...
- *   Verified for full-year multiples (CBI Circular 88/233294, 1388/11/06). Partial trailing
+ *   Schedule pattern modeled for full-year multiples (commonly attributed to CBI Circular
+ *   88/233294, 1388/11/06; original circular text pending primary verification). Partial trailing
  *   years are restricted when options.partialYearPolicy === "restrict".
  * - "equal_monthly": Equal monthly declining-balance schedule
  */
@@ -658,6 +665,8 @@ export function calculateQarzAlHasaneh(
   includeSchedule = false,
   options: QarzOptions = {}
 ): LoanCalculationResult {
+  const safeOptions: QarzOptions =
+    options && typeof options === "object" && !Array.isArray(options) ? options : {};
   if (!isOneOf(VALID_QARZ_METHODS, qarzMethod)) {
     return buildZeroResult(
       "equal",
@@ -670,8 +679,8 @@ export function calculateQarzAlHasaneh(
     );
   }
   if (
-    options.partialYearPolicy !== undefined &&
-    !isOneOf(VALID_PARTIAL_YEAR_POLICIES, options.partialYearPolicy)
+    safeOptions.partialYearPolicy !== undefined &&
+    !isOneOf(VALID_PARTIAL_YEAR_POLICIES, safeOptions.partialYearPolicy)
   ) {
     return buildZeroResult(
       "equal",
@@ -710,7 +719,7 @@ export function calculateQarzAlHasaneh(
   }
 
   const isPartialYear = termMonths % 12 !== 0;
-  if (isPartialYear && options.partialYearPolicy === "restrict") {
+  if (isPartialYear && safeOptions.partialYearPolicy === "restrict") {
     const blocked = buildZeroResult(
       "equal",
       principalToman,
@@ -1293,9 +1302,11 @@ export function calculateSteppedInstallments(
 
 /**
  * 3. Early Settlement (تسویه پیش از موعد)
- * - Commercial non-participatory (CBI Circular 00/256068, 1400/09/04): >= 90% rebate of future
- *   implicit profit, strictly conditional on >= 1 full installment AND >= 1 calendar month early.
- * - Qarz-al-Hasaneh (CBI Qarz-al-Hasaneh Directive): 100% waiver of future uncollected fees.
+ * - Commercial non-participatory (commonly cited as CBI Circular 00/256068, 1400/09/04; cover letter
+ *   corroborated via secondary archive, official formula annex PDF pending primary verification):
+ *   >= 90% rebate floor of future implicit profit, conditional on >= 1 full installment AND >= 1 calendar month early.
+ * - Qarz-al-Hasaneh (illustrative rule; exact primary text pending verification):
+ *   100% waiver of future uncollected fees.
  *   In annual_11m, already-collected current-year upfront fee is NOT assumed refundable.
  */
 export interface EarlySettlementOptions {
@@ -1313,7 +1324,9 @@ export function calculateEarlySettlement(
   settledAtMonth: number,
   options: EarlySettlementOptions = {}
 ): LoanCalculationResult {
-  if (options.contractType !== undefined && !isOneOf(VALID_CONTRACT_TYPES, options.contractType)) {
+  const safeOptions: EarlySettlementOptions =
+    options && typeof options === "object" && !Array.isArray(options) ? options : {};
+  if (safeOptions.contractType !== undefined && !isOneOf(VALID_CONTRACT_TYPES, safeOptions.contractType)) {
     return buildZeroResult(
       "early_settlement",
       principalToman,
@@ -1324,32 +1337,32 @@ export function calculateEarlySettlement(
       `نوع عقد بانکی (contractType) نامعتبر است. مقادیر مجاز: ${VALID_CONTRACT_TYPES.join(", ")}`
     );
   }
-  if (options.qarzMethod !== undefined && !isOneOf(VALID_QARZ_METHODS, options.qarzMethod)) {
+  if (safeOptions.qarzMethod !== undefined && !isOneOf(VALID_QARZ_METHODS, safeOptions.qarzMethod)) {
     return buildZeroResult(
       "early_settlement",
       principalToman,
       annualRatePercent,
       termMonths,
-      options.contractType ?? "morabaha",
+      safeOptions.contractType ?? "morabaha",
       "INVALID_QARZ_METHOD",
       `روش تقسیط قرض‌الحسنه (qarzMethod) نامعتبر است. مقادیر مجاز: ${VALID_QARZ_METHODS.join(", ")}`
     );
   }
   if (
-    options.partialYearPolicy !== undefined &&
-    !isOneOf(VALID_PARTIAL_YEAR_POLICIES, options.partialYearPolicy)
+    safeOptions.partialYearPolicy !== undefined &&
+    !isOneOf(VALID_PARTIAL_YEAR_POLICIES, safeOptions.partialYearPolicy)
   ) {
     return buildZeroResult(
       "early_settlement",
       principalToman,
       annualRatePercent,
       termMonths,
-      options.contractType ?? "morabaha",
+      safeOptions.contractType ?? "morabaha",
       "INVALID_PARTIAL_YEAR_POLICY",
       `سیاست دوره غیرمضرب ۱۲ ماه (partialYearPolicy) نامعتبر است. مقادیر مجاز: ${VALID_PARTIAL_YEAR_POLICIES.join(", ")}`
     );
   }
-  const contractType = resolveDefaultContractType(annualRatePercent, options.contractType);
+  const contractType = resolveDefaultContractType(annualRatePercent, safeOptions.contractType);
   if (!isValidPrincipalInt(principalToman)) {
     return buildZeroResult(
       "early_settlement",
@@ -1396,12 +1409,12 @@ export function calculateEarlySettlement(
     );
   }
 
-  const hasAnyDate = options.paymentDateJalali !== undefined || options.nextDueDateJalali !== undefined;
+  const hasAnyDate = safeOptions.paymentDateJalali !== undefined || safeOptions.nextDueDateJalali !== undefined;
   let paymentDate = null;
   let nextDueDate = null;
   if (hasAnyDate) {
-    paymentDate = parseJalaliDate(options.paymentDateJalali);
-    nextDueDate = parseJalaliDate(options.nextDueDateJalali);
+    paymentDate = parseJalaliDate(safeOptions.paymentDateJalali);
+    nextDueDate = parseJalaliDate(safeOptions.nextDueDateJalali);
     if (!paymentDate || !nextDueDate || jalaliToDayNumber(nextDueDate) < jalaliToDayNumber(paymentDate)) {
       return buildZeroResult(
         "early_settlement",
@@ -1419,8 +1432,8 @@ export function calculateEarlySettlement(
   const standardCalc = calculateEqualInstallments(principalToman, annualRatePercent, termMonths, {
     includeSchedule: true,
     contractType,
-    qarzMethod: options.qarzMethod,
-    partialYearPolicy: options.partialYearPolicy,
+    qarzMethod: safeOptions.qarzMethod,
+    partialYearPolicy: safeOptions.partialYearPolicy,
   });
 
   if (standardCalc.errorCode) {
@@ -1487,13 +1500,13 @@ export function calculateEarlySettlement(
 
   const eligibilityConditions = isQarz
     ? [
-        "کارمزد دوره‌های آتیِ وصول‌نشده در تسویه یکجا قابل مطالبه نیست (دستورالعمل قرض‌الحسنه بانک مرکزی؛ مشمول قاعده ۹۰٪ تجاری نیست).",
+        "در برآورد قرض‌الحسنه، کارمزد دوره‌های آتیِ وصول‌نشده بخشیده می‌شود و مشمول قاعده ۹۰٪ تجاری نیست (تطبیق با دستورالعمل رسمی بانک عامل ضروری است).",
         ...(standardCalc.qarzMethod === "annual_11m"
           ? ["در الگوی ۱۱ ماهه، وضعیت استرداد یا تخفیف کارمزد وصول‌شده سال جاری تابع سیاست رسمی بانک عامل است."]
           : []),
       ]
     : [
-        "مبلغ پرداختی باید حداقل معادل یک قسط کامل باشد (بخشنامه ۰۰/۲۵۶۰۶۸ مورخ ۱۴۰۰/۰۹/۰۴).",
+        "مبلغ پرداختی باید حداقل معادل یک قسط کامل باشد (منسوب به بخشنامه ۰۰/۲۵۶۰۶۸ مورخ ۱۴۰۰/۰۹/۰۴؛ پیوست رسمی در بازبینی مستقل دریافت نشده).",
         "پرداخت هر قسط باید حداقل «یک ماه» زودتر از تاریخ سررسید آن قسط انجام شود (در این محاسبه‌گر تا دریافت مستند رسمی، به‌صورت محافظه‌کارانه «یک ماه تقویمی شمسی» لحاظ می‌شود).",
       ];
 
@@ -1509,7 +1522,7 @@ export function calculateEarlySettlement(
       );
     } else if (ineligibleCount > 0) {
       unverifiedBankAdjustments.push(
-        `بابت ${ineligibleCount} قسط با فاصله کمتر از یک ماه تقویمی شمسی (فرض محافظه‌کارانه برای شرط «یک ماه» بخشنامه ۰۰/۲۵۶۰۶۸) تا سررسید، کف بخشودگی ۹۰٪ اعمال نشده است.`
+        `بابت ${ineligibleCount} قسط با فاصله کمتر از یک ماه تقویمی شمسی (فرض محافظه‌کارانه برای شرط «یک ماه» منسوب به بخشنامه ۰۰/۲۵۶۰۶۸؛ پیوست رسمی تأیید نشده) تا سررسید، کف بخشودگی ۹۰٪ اعمال نشده است.`
       );
     }
     unverifiedBankAdjustments.push(
@@ -1560,10 +1573,10 @@ export function calculateEarlySettlement(
 }
 
 /**
- * 4. Marriage Loan Presets (وام ازدواج ۳۰۰ و ۳۵۰ میلیون تومانی مصوب بودجه ۱۴۰۵)
+ * 4. Marriage Loan Presets (commonly cited 1405 budget tiers; 5-page CBI-branded PDF inspected via secondary host, official cbi.ir provenance pending)
  * Rate: 4% Qarz-al-Hasaneh, Term: 120 Months (10 Years)
  * Defaults to CBI traditional 11-month schedule (110 principal months + 10 annual fee months).
- * Couple tiers aggregate 2 separate individual contracts (per ve.cbi.ir); veteran tiers model 1 contract (2x cap).
+ * Couple tiers aggregate 2 separate individual contracts; veteran tiers model 1 contract (2x cap).
  */
 export function calculateMarriageLoan(
   tier: MarriageTier = "standard_300",
@@ -1685,6 +1698,8 @@ export function calculateOverduePenalty(
   daysInYear: 365 | 366 = 365,
   options: OverduePenaltyOptions = {}
 ): OverduePenaltyResult {
+  const safeOptions: OverduePenaltyOptions =
+    options && typeof options === "object" && !Array.isArray(options) ? options : {};
   const rawAmtFinite = typeof overdueInstallmentToman === "number" && Number.isFinite(overdueInstallmentToman);
   const safeOverdue = rawAmtFinite ? Math.max(0, Math.round(overdueInstallmentToman)) : 0;
   const safeRate = typeof contractRatePercent === "number" && Number.isFinite(contractRatePercent)
@@ -1692,7 +1707,7 @@ export function calculateOverduePenalty(
     : 0;
   const regBasis = "بخشنامه ۰۵/۲۰۶۷۷۵ بانک مرکزی (۱۴۰۵/۰۸/۱۱) — مصوب ۱۴۰۵/۰۷/۲۸ هیأت عالی";
 
-  if (options.penaltyBaseType !== undefined && !isOneOf(VALID_PENALTY_BASE_TYPES, options.penaltyBaseType)) {
+  if (safeOptions.penaltyBaseType !== undefined && !isOneOf(VALID_PENALTY_BASE_TYPES, safeOptions.penaltyBaseType)) {
     return {
       overdueInstallmentToman: safeOverdue,
       overdueBaseAmountToman: safeOverdue,
@@ -1714,11 +1729,11 @@ export function calculateOverduePenalty(
     };
   }
   const penaltyBaseType: PenaltyBaseType =
-    options.penaltyBaseType ?? "overdue_balance_principal_and_profit";
+    safeOptions.penaltyBaseType ?? "overdue_balance_principal_and_profit";
   const baseDisclosure = buildBaseDisclosure(penaltyBaseType);
   const hasFullLegalBase = penaltyBaseType === "overdue_balance_principal_and_profit";
 
-  if (options.contractType !== undefined && !isOneOf(VALID_CONTRACT_TYPES, options.contractType)) {
+  if (safeOptions.contractType !== undefined && !isOneOf(VALID_CONTRACT_TYPES, safeOptions.contractType)) {
     return {
       overdueInstallmentToman: safeOverdue,
       overdueBaseAmountToman: safeOverdue,
@@ -1744,8 +1759,8 @@ export function calculateOverduePenalty(
   // and calculateOverduePenalty: omitted contractType defaults to qarz_al_hasaneh when rate <= 4%.
   const resolvedContractType: ContractType =
     penaltySpreadPercent === undefined
-      ? resolveDefaultContractType(safeRate, options.contractType)
-      : options.contractType ?? (safeRate <= MAX_QARZ_RATE_PERCENT ? "qarz_al_hasaneh" : "morabaha");
+      ? resolveDefaultContractType(safeRate, safeOptions.contractType)
+      : safeOptions.contractType ?? (safeRate <= MAX_QARZ_RATE_PERCENT ? "qarz_al_hasaneh" : "morabaha");
 
   if (daysInYear !== 365 && daysInYear !== 366) {
     return {
@@ -1770,15 +1785,15 @@ export function calculateOverduePenalty(
   }
 
   const hasAnyDate =
-    options.dueDateJalali !== undefined || options.assessmentDateJalali !== undefined;
+    safeOptions.dueDateJalali !== undefined || safeOptions.assessmentDateJalali !== undefined;
   let effectiveDays = lateDays;
   let parsedDue = null;
   let parsedAssess = null;
   let jalaliClass: ReturnType<typeof classifyJalaliOverdueTier> | null = null;
 
   if (hasAnyDate) {
-    parsedDue = parseJalaliDate(options.dueDateJalali);
-    parsedAssess = parseJalaliDate(options.assessmentDateJalali);
+    parsedDue = parseJalaliDate(safeOptions.dueDateJalali);
+    parsedAssess = parseJalaliDate(safeOptions.assessmentDateJalali);
     if (!parsedDue || !parsedAssess) {
       return {
         overdueInstallmentToman: safeOverdue,
@@ -1922,7 +1937,7 @@ export function calculateOverduePenalty(
     };
   }
   if (
-    options.contractType === "qarz_al_hasaneh" &&
+    safeOptions.contractType === "qarz_al_hasaneh" &&
     contractRatePercent > MAX_QARZ_RATE_PERCENT
   ) {
     return {
