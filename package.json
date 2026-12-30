@@ -1,7 +1,8 @@
 {
   "name": "open-loan-calculator",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Zero-dependency, 36-decimal fixed-point Iranian banking loan calculator with Solar Hijri calendar rules and optional React UI.",
+  "author": "Kebabist",
   "license": "MIT",
   "type": "module",
   "repository": {
@@ -44,10 +45,14 @@
   "files": [
     "dist",
     "README.md",
+    "README.fa.md",
     "LICENSE",
     "NOTICE",
     "CHANGELOG.md"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "engines": {
     "node": ">=18"
   },

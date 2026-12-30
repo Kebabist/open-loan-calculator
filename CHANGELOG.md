@@ -4,6 +4,14 @@ All notable changes to `open-loan-calculator` will be documented in this file.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-30
+
+### Changed (npm Registry Metadata & Documentation)
+- Added full API reference, exported utility/constant index, and complete 27-code runtime error table to `README.md` (with matching pointer in `README.fa.md`).
+- Replaced relative links (`./examples/nextjs-app`, `./README.fa.md`, `./README.md`, `./LICENSE`, `./NOTICE`) with absolute GitHub URLs so all links work cleanly on `npmjs.com` where repository-only directories are excluded.
+- Added `npm version`, `npm downloads`, and GitHub Actions `CI` badges to `README.md` and `README.fa.md`.
+- Added `"author": "Kebabist"`, `"publishConfig": { "access": "public" }`, and explicit `"README.fa.md"` entry in `package.json`.
+
 ## [0.1.0] - 2026-12-30
 
 ### Added

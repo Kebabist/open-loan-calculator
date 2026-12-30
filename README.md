@@ -6,7 +6,10 @@
 Solar Hijri (Jalali) calendar rules · Strict Persian/Arabic-Indic digit validation · Optional standalone React UI
 
 <p>
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f172a?style=flat-square" alt="License: MIT" /></a>
+  <a href="https://www.npmjs.com/package/open-loan-calculator"><img src="https://img.shields.io/npm/v/open-loan-calculator?style=flat-square" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/open-loan-calculator"><img src="https://img.shields.io/npm/dm/open-loan-calculator?style=flat-square" alt="npm downloads" /></a>
+  <a href="https://github.com/Kebabist/open-loan-calculator/actions/workflows/ci.yml"><img src="https://github.com/Kebabist/open-loan-calculator/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
+  <a href="https://github.com/Kebabist/open-loan-calculator/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f172a?style=flat-square" alt="License: MIT" /></a>
   <img src="https://img.shields.io/badge/dependencies-0%20runtime-047857?style=flat-square" alt="Zero Runtime Dependencies" />
   <img src="https://img.shields.io/badge/precision-36--decimal%20BigInt-1d4ed8?style=flat-square" alt="36-decimal BigInt precision" />
   <img src="https://img.shields.io/badge/TypeScript-ESM%20%2B%20CJS%20%2B%20DTS-3178c6?style=flat-square" alt="TypeScript ESM + CJS + DTS" />
@@ -15,13 +18,15 @@ Solar Hijri (Jalali) calendar rules · Strict Persian/Arabic-Indic digit validat
 </p>
 
 <p>
-  <b>English</b> · <a href="./README.fa.md">فارسی</a>
+  <b>English</b> · <a href="https://github.com/Kebabist/open-loan-calculator/blob/main/README.fa.md">فارسی</a>
 </p>
 
 <p>
   <a href="#features">Features</a> ·
   <a href="#installation">Install</a> ·
   <a href="#quick-start--core-engine">Core API</a> ·
+  <a href="#api-reference">API Reference</a> ·
+  <a href="#error-codes">Error Codes</a> ·
   <a href="#quick-start--react--nextjs-app-router">React &amp; Next.js</a> ·
   <a href="#financial-assumptions-rounding--defaults">Assumptions</a> ·
   <a href="#compliance-note">Compliance</a> ·
@@ -149,7 +154,47 @@ export function MyCalculator() {
 | **Presets & bounds** | Customize `minAmount`, `maxAmount`, `amountStep`, `amountPresets`, `ratePresets`, and `termPresets` without bypassing statutory validation rules. |
 | **CSS theme tokens** | Override `--olc-*` custom properties (e.g., `--olc-navy-950`, `--olc-gold-500`, `--olc-emerald-700`, `--olc-font-sans`). |
 
-See [`examples/nextjs-app`](./examples/nextjs-app) for a complete Next.js App Router integration example.
+See [`examples/nextjs-app`](https://github.com/Kebabist/open-loan-calculator/tree/main/examples/nextjs-app) for a complete Next.js App Router integration example.
+
+---
+
+## API Reference
+
+All core exports are available from `open-loan-calculator` (both ESM and CommonJS with full TypeScript declarations). Options objects tolerate `undefined` and `null` safely at runtime (falling back to documented defaults rather than throwing `TypeError`).
+
+### Calculation & Validation Functions
+
+| Function | Purpose |
+| --- | --- |
+| `calculateLoan(input)` | Validated single-call dispatcher accepting Persian/Arabic-Indic/ASCII numeric strings; returns `{ ok: true, status: 200, calculation }` or `{ ok: false, status: 403 \| 422, error, errorCode }` |
+| `calculateEqualInstallments(principal, rate, months, includeScheduleOrOptions?)` | Reducing-balance annuity (or Qarz-al-Hasaneh when `contractType: "qarz_al_hasaneh"` or omitted at `rate <= 4%`) |
+| `calculateQarzAlHasaneh(principal, feeRate, months, qarzMethod?, includeSchedule?, options?)` | Qarz-al-Hasaneh (`<= 4%` cap) with `"equal_monthly"` or `"annual_11m"` schedule and `partialYearPolicy` |
+| `calculateCommercialAnnuity(principal, rate, months, contractType?, includeSchedule?)` | Commercial non-participatory annuity (`morabaha`, `installment_sale`, `joaleh`; rejects `qarz_al_hasaneh`) |
+| `calculateSteppedInstallments(principal, rate, months, annualStepPercent, includeSchedule?, contractType?)` | Graduated Payment Mortgage (`0–50%` annual step, commercial only) with negative-amortization guard |
+| `calculateEarlySettlement(principal, rate, months, settledAtMonth, options?)` | Commercial `>= 90%` unearned-profit rebate floor or Qarz `100%` future-fee waiver with optional Jalali date checks |
+| `calculateMarriageLoan(tier?, qarzMethod?)` | Marriage-loan presets (`standard_300`, `youth_350`, `couple_600`, `couple_700`, `veteran_600`, `veteran_700`) |
+| `calculateOverduePenalty(amount, rate, lateDays, spread?, daysInYear?, options?)` | Simple daily overdue penalty under CBI Circular `05/206775` (returns `penaltyToman: null` with bounds past 2 Jalali months) |
+| `parseStrictNumber(raw, requireInt?)` / `normalizeDigits(raw)` | Strict Persian/Arabic-Indic/ASCII digit parser rejecting hex/octal/binary/scientific/newlines and malformed grouping |
+
+### Utility & Constant Exports
+
+- **Fixed-point decimal (`BigInt`):** `DECIMAL_PRECISION`, `DECIMAL_PRECISION_NUM`, `DECIMAL_SCALE`, `MAX_SAFE_TOMAN_FOR_RIAL`, `dFromNumber`, `dAdd`, `dSub`, `dMul`, `dDiv`, `dPow`, `dPowNegative`, `dRoundInt`, `roundToMultiple`, `toRial`.
+- **Solar Hijri (Jalali) calendar:** `JALALI_MIN_YEAR`, `JALALI_MAX_YEAR`, `isJalaliLeapYear`, `getJalaliMonthLength`, `parseJalaliDate`, `formatJalaliDate`, `jalaliToDayNumber`, `diffJalaliDays`, `addJalaliMonths`, `classifyJalaliOverdueTier`.
+- **Formatters:** `toPersianDigits`, `toAsciiDigits`, `formatPersianNumber`, `formatPersianPercent`, `formatPersianText`, `formatToman`, `formatMillionToman`, `formatNumber`, `formatCurrency`.
+- **Shared bounds & enums:** `MAX_PRINCIPAL_TOMAN`, `MAX_TERM_MONTHS`, `MAX_ANNUAL_RATE_PERCENT`, `MAX_QARZ_RATE_PERCENT`, `MAX_STEP_PERCENT`, `MAX_LATE_DAYS`, `MAX_PENALTY_SPREAD_PERCENT`, `VALID_LOAN_MODES`, `VALID_CONTRACT_TYPES`, `VALID_COMMERCIAL_CONTRACTS`, `VALID_QARZ_METHODS`, `VALID_PARTIAL_YEAR_POLICIES`, `VALID_PENALTY_BASE_TYPES`, `VALID_MARRIAGE_TIERS`, `EXCLUDED_BANK_CHARGES`, `BANK_VARIANCE_NOTE`.
+
+---
+
+## Error Codes
+
+Direct calculation functions return `errorCode` (and `errorMessage`) on invalid or unrepresentable inputs; `calculateLoan()` wraps them in `{ ok: false, status: 403 | 422, error, errorCode }`.
+
+| Category | Error Codes |
+| --- | --- |
+| **Input & numeric bounds** | `INVALID_PRINCIPAL`, `INVALID_TERM`, `INVALID_RATE`, `INVALID_STEP_RATE`, `INVALID_SETTLED_MONTH`, `INVALID_OVERDUE_AMOUNT`, `OVERDUE_AMOUNT_REQUIRED`, `CONFLICTING_OVERDUE_AMOUNT_PARAMS`, `INVALID_PENALTY_SPREAD`, `INVALID_LATE_DAYS`, `INVALID_DAYS_IN_YEAR`, `INVALID_BOOLEAN`, `MONETARY_OVERFLOW` |
+| **Enum & contract rules** | `INVALID_CONTRACT_TYPE`, `INVALID_QARZ_METHOD`, `INVALID_MARRIAGE_TIER`, `INVALID_PARTIAL_YEAR_POLICY`, `INVALID_PENALTY_BASE_TYPE`, `UNSUPPORTED_STEPPED_CONTRACT`, `QARZ_RATE_EXCEEDS_CBI_CAP` |
+| **Schedule & date rules** | `INTEGER_ROUNDING_UNREPRESENTABLE`, `NEGATIVE_AMORTIZATION_PROHIBITED`, `ANNUAL_11M_PARTIAL_YEAR_UNVERIFIED`, `INVALID_JALALI_DATE`, `PENALTY_DATES_REQUIRED`, `LATE_DAYS_DATE_MISMATCH` |
+| **Compliance containment** | `MODE_DISABLED_COMPLIANCE` (`HTTP 403`) |
 
 ---
 
@@ -249,8 +294,15 @@ npm run test:a11y
 npm pack --dry-run
 ```
 
+## Changelog, Contributing & Security
+
+- **Changelog:** [CHANGELOG.md](https://github.com/Kebabist/open-loan-calculator/blob/main/CHANGELOG.md)
+- **Releases:** [GitHub Releases](https://github.com/Kebabist/open-loan-calculator/releases)
+- **Contributing:** [CONTRIBUTING.md](https://github.com/Kebabist/open-loan-calculator/blob/main/CONTRIBUTING.md)
+- **Security Policy:** [SECURITY.md](https://github.com/Kebabist/open-loan-calculator/blob/main/SECURITY.md)
+
 Repository: https://github.com/Kebabist/open-loan-calculator
 
 ## License
 
-[MIT](./LICENSE) — optional peer dependencies (`react`, `react-dom`, `lucide-react`) remain under their own licenses; see [NOTICE](./NOTICE).
+[MIT](https://github.com/Kebabist/open-loan-calculator/blob/main/LICENSE) — optional peer dependencies (`react`, `react-dom`, `lucide-react`) remain under their own licenses; see [NOTICE](https://github.com/Kebabist/open-loan-calculator/blob/main/NOTICE).

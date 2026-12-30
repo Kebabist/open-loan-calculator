@@ -6,7 +6,10 @@
 پشتیبانی از تقویم شمسی · خواندن دقیق ارقام فارسی و عربی · کامپوننت آماده و اختیاری React
 
 <p dir="ltr">
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f172a?style=flat-square" alt="License: MIT" /></a>
+  <a href="https://www.npmjs.com/package/open-loan-calculator"><img src="https://img.shields.io/npm/v/open-loan-calculator?style=flat-square" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/open-loan-calculator"><img src="https://img.shields.io/npm/dm/open-loan-calculator?style=flat-square" alt="npm downloads" /></a>
+  <a href="https://github.com/Kebabist/open-loan-calculator/actions/workflows/ci.yml"><img src="https://github.com/Kebabist/open-loan-calculator/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
+  <a href="https://github.com/Kebabist/open-loan-calculator/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-0f172a?style=flat-square" alt="License: MIT" /></a>
   <img src="https://img.shields.io/badge/dependencies-0%20runtime-047857?style=flat-square" alt="بدون وابستگی" />
   <img src="https://img.shields.io/badge/precision-36--decimal%20BigInt-1d4ed8?style=flat-square" alt="دقت ۳۶ رقم اعشار BigInt" />
   <img src="https://img.shields.io/badge/TypeScript-ESM%20%2B%20CJS%20%2B%20DTS-3178c6?style=flat-square" alt="TypeScript ESM + CJS + DTS" />
@@ -15,7 +18,7 @@
 </p>
 
 <p>
-  <a href="./README.md">English</a> · <b>فارسی</b>
+  <a href="https://github.com/Kebabist/open-loan-calculator/blob/main/README.md">English</a> · <b>فارسی</b>
 </p>
 
 <p>
@@ -163,7 +166,7 @@ export function MyCalculator() {
 | **محدوده و گزینه‌های پیش‌فرض** | پراپ‌های `minAmount`، `maxAmount`، `amountStep`، `amountPresets`، `ratePresets` و `termPresets` قابل تنظیم‌اند و در عین حال قواعد قانونی را دور نمی‌زنند. |
 | **تغییر رنگ و فونت** | متغیرهای CSS مثل `--olc-navy-950`، `--olc-gold-500`، `--olc-emerald-700` و `--olc-font-sans` را بازنویسی کنید. |
 
-یک نمونه آماده با Next.js App Router داخل پوشه [`examples/nextjs-app`](./examples/nextjs-app) قرار دارد.
+یک نمونه آماده با Next.js App Router داخل پوشه [`examples/nextjs-app`](https://github.com/Kebabist/open-loan-calculator/tree/main/examples/nextjs-app) قرار دارد.
 
 ---
 
@@ -254,10 +257,14 @@ npm pack --dry-run
 
 <div dir="rtl">
 
+- **مرجع کامل توابع، ثابت‌ها و ۲۷ کد خطا:** در [مستندات انگلیسی (`README.md`)](https://github.com/Kebabist/open-loan-calculator/blob/main/README.md#api-reference) فهرست کامل توابع محاسباتی، ابزارهای `BigInt`/شمسی و تمام کدهای خطای زمان اجرا آمده است.
+- **تاریخچه تغییرات و انتشارها:** [CHANGELOG.md](https://github.com/Kebabist/open-loan-calculator/blob/main/CHANGELOG.md) · [انتشارهای GitHub](https://github.com/Kebabist/open-loan-calculator/releases)
+- **مشارکت و امنیت:** [CONTRIBUTING.md](https://github.com/Kebabist/open-loan-calculator/blob/main/CONTRIBUTING.md) · [SECURITY.md](https://github.com/Kebabist/open-loan-calculator/blob/main/SECURITY.md)
+
 مخزن: https://github.com/Kebabist/open-loan-calculator
 
 ## مجوز
 
-[MIT](./LICENSE) — پکیج‌های اختیاری (`react`، `react-dom`، `lucide-react`) تحت مجوز خودشان منتشر می‌شوند؛ جزئیات در [NOTICE](./NOTICE) آمده است.
+[MIT](https://github.com/Kebabist/open-loan-calculator/blob/main/LICENSE) — پکیج‌های اختیاری (`react`، `react-dom`، `lucide-react`) تحت مجوز خودشان منتشر می‌شوند؛ جزئیات در [NOTICE](https://github.com/Kebabist/open-loan-calculator/blob/main/NOTICE) آمده است.
 
 </div>
