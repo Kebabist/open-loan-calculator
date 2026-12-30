@@ -8,7 +8,6 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
@@ -23,7 +22,7 @@ const req = createRequire(path.join(pkgRoot, "package.json"));
 const { chromium } = req("playwright");
 const axePath = req.resolve("axe-core/axe.min.js");
 const axeSrc = fs.readFileSync(axePath, "utf8");
-const esbuildBin = path.join(pkgRoot, "node_modules", "esbuild", "bin", "esbuild");
+const esbuild = req("esbuild");
 
 const harnessPath = path.join(outDir, "a11y-harness.tsx");
 const bundlePath = path.join(outDir, "a11y-harness.js");
@@ -64,19 +63,16 @@ createRoot(document.getElementById("root")!).render(<App />);
 `
 );
 
-execFileSync(
-  process.execPath,
-  [
-    esbuildBin,
-    harnessPath,
-    "--bundle",
-    "--format=esm",
-    "--platform=browser",
-    "--jsx=automatic",
-    `--outfile=${bundlePath}`,
-  ],
-  { stdio: "inherit", cwd: pkgRoot, env: { ...process.env, NODE_PATH: path.join(pkgRoot, "node_modules") } }
-);
+await esbuild.build({
+  entryPoints: [harnessPath],
+  bundle: true,
+  format: "esm",
+  platform: "browser",
+  jsx: "automatic",
+  outfile: bundlePath,
+  absWorkingDir: pkgRoot,
+  nodePaths: [path.join(pkgRoot, "node_modules")],
+});
 
 const css = fs.readFileSync(path.join(pkgRoot, "dist", "styles.css"), "utf8");
 const js = fs.readFileSync(bundlePath, "utf8");

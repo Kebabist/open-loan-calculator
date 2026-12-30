@@ -9,7 +9,6 @@ import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
-import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 
@@ -22,22 +21,18 @@ fs.mkdirSync(outDir, { recursive: true });
 
 const req = createRequire(path.join(pkgRoot, "package.json"));
 const { chromium } = req("playwright");
-const esbuildBin = path.join(pkgRoot, "node_modules", "esbuild", "bin", "esbuild");
+const esbuild = req("esbuild");
 
 const bundlePath = path.join(outDir, "harness.js");
-execFileSync(
-  process.execPath,
-  [
-    esbuildBin,
-    path.join(pkgRoot, "tests", "browser", "harness.tsx"),
-    "--bundle",
-    "--format=esm",
-    "--platform=browser",
-    "--jsx=automatic",
-    `--outfile=${bundlePath}`,
-  ],
-  { stdio: "inherit", cwd: pkgRoot }
-);
+await esbuild.build({
+  entryPoints: [path.join(pkgRoot, "tests", "browser", "harness.tsx")],
+  bundle: true,
+  format: "esm",
+  platform: "browser",
+  jsx: "automatic",
+  outfile: bundlePath,
+  absWorkingDir: pkgRoot,
+});
 
 const cssContent = fs.readFileSync(path.join(pkgRoot, "dist", "styles.css"), "utf8");
 const jsContent = fs.readFileSync(bundlePath, "utf8");
