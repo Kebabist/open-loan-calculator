@@ -2,6 +2,25 @@
 
 All notable changes to `open-loan-calculator` will be documented in this file.
 
+## [Unreleased]
+
+### Fixed (Financial & Direct-API Validation)
+- Enforced runtime validation across all directly exported calculation functions (`calculateQarzAlHasaneh`, `calculateCommercialAnnuity`, `calculateEqualInstallments`, `calculateSteppedInstallments`, `calculateEarlySettlement`, `calculateMarriageLoan`, `calculateOverduePenalty`) reusing shared bounds/enum constants (`INVALID_CONTRACT_TYPE`, `INVALID_QARZ_METHOD`, `INVALID_MARRIAGE_TIER`, `INVALID_PARTIAL_YEAR_POLICY`, `INVALID_PENALTY_BASE_TYPE`, `QARZ_RATE_EXCEEDS_CBI_CAP`, `MONETARY_OVERFLOW`).
+- Blocked `"qarz_al_hasaneh"` bypass in `calculateCommercialAnnuity` and rejected upper-bound rate/spread/amount overflows in `calculateOverduePenalty`.
+- Unified default contract inference (`rate <= 4%` → `qarz_al_hasaneh`) across `calculateEqualInstallments`, `calculateEarlySettlement`, and `calculateOverduePenalty` (without custom spread), resolving the `LIM-07` 16.7% discrepancy.
+- Hardened `toRial()` (`MAX_SAFE_TOMAN_FOR_RIAL`), `calculateLoan([])`, strict boolean validation (`INVALID_BOOLEAN`), newline/tab rejection in `parseStrictNumber`, `addJalaliMonths` integer/day guards, and `classifyJalaliOverdueTier` negative-elapsed `RangeError`.
+- Handled explicit `null` / non-object options safely in `calculateQarzAlHasaneh`, `calculateEarlySettlement`, and `calculateOverduePenalty`, matching `calculateEqualInstallments` defaults (`REV-A01`).
+- Changed `annual_11m` annual fee base to actual posted `remainingBalance`, guaranteeing `0 <= fee < remainingBalance` for all positive balances at `<= 4%` and preventing phantom-base overcharges on tiny principals.
+- Moved `annual_11m` `partialYearPolicy: "restrict"` check ahead of the `0%` shortcut so non-multiples of 12 are consistently restricted.
+- Tightened level-payment final-installment distortion guard from `25%` to dimensionally pure `5%` (`INTEGER_ROUNDING_UNREPRESENTABLE`), added Pigeonhole `principal < termMonths` rejection and even-floor distribution at `0%`, and added rounding disclosures (`>0.1%` adjustment or positive rate rounding to `0` posted interest).
+
+### Added & Changed (Accessibility, Reproducibility & Documentation)
+- Changed `.olc-root` from bare `<div>` to semantic `<section>` landmark (`aria-prohibited-attr` cleared in `axe-core`).
+- Declared `playwright` and `axe-core` as `devDependencies`, added standalone `tests/browser/verify-a11y.mjs`, added cross-platform `scripts/run-oracle.mjs` launcher for `npm run test:oracle` (`REV-D01`), added `npm` scripts (`typecheck:cjs`, `test:edge`, `test:oracle`, `test:browser`, `test:a11y`), added `.github/workflows/ci.yml`, and added `examples/nextjs-app/README.md`.
+- Switched `tests/browser/verify-ui.mjs` and `tests/browser/verify-a11y.mjs` to `esbuild`'s programmatic JS API so browser and accessibility checks run cleanly on Linux, macOS, and Windows regardless of `postinstall` state.
+- Strengthened the zero-interest rounding disclosure assertion in `tests/audit-edge-and-property.test.ts` to match the specific disclosure message (`REV-T01`).
+- Qualified regulatory claims in `README.md`, `README.fa.md`, `src/core/loan-math.ts`, `src/core/validation.ts`, and `src/react/labels.ts` (plus matching text-only updates in `tests/baseline/reference-snapshots.json`) to distinguish primary-verified `05/206775` from circulars pending original official primary-source retrieval (`88/233294`, `01/280373`, `00/256068`, `136314/05`, and official `cbi.ir` 1405 marriage-loan provenance) (`REV-R01`).
+
 ## [0.1.0] - 2026-12-26
 
 ### Added

@@ -45,7 +45,8 @@ export function dFromNumber(value: number): DecimalBigInt {
       return sign * BigInt(digits) * (TEN ** BigInt(shift));
     }
     const divPow = TEN ** BigInt(-shift);
-    return sign * (BigInt(digits) / divPow);
+    const absDigits = BigInt(digits);
+    return sign * ((absDigits + divPow / TWO) / divPow);
   }
 
   const [intPart, fracPart = ""] = unsigned.split(".");
@@ -122,13 +123,28 @@ export function dRoundInt(val: DecimalBigInt): number {
  * Rounds a Toman amount to the nearest multiple (e.g., 100 Toman = 1,000 Rial).
  */
 export function roundToMultiple(amount: number, unit: number): number {
+  if (!Number.isFinite(amount) || !Number.isFinite(unit) || unit <= 0) return Number.NaN;
   if (unit <= 1) return Math.round(amount);
   return Math.round(amount / unit) * unit;
 }
 
 /**
+ * Maximum Toman magnitude whose Rial equivalent (×10) remains a JS safe integer.
+ */
+export const MAX_SAFE_TOMAN_FOR_RIAL = Math.floor(Number.MAX_SAFE_INTEGER / 10);
+
+/**
  * Converts Toman to Iranian Rial (1 Toman = 10 Rial).
+ * Fails closed with RangeError if the input is non-finite or the result would overflow MAX_SAFE_INTEGER.
  */
 export function toRial(amountToman: number): number {
-  return Math.round(amountToman) * 10;
+  if (!Number.isFinite(amountToman)) {
+    throw new RangeError(`Cannot convert non-finite Toman amount to Rial: ${amountToman}`);
+  }
+  const rounded = Math.round(amountToman);
+  if (!Number.isSafeInteger(rounded) || Math.abs(rounded) > MAX_SAFE_TOMAN_FOR_RIAL) {
+    throw new RangeError(`Toman amount overflows safe integer Rial range: ${amountToman}`);
+  }
+  const rial = rounded * 10;
+  return rial === 0 ? 0 : rial;
 }

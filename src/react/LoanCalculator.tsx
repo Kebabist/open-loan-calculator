@@ -95,7 +95,7 @@ export function LoanCalculator({
   initialRate = 18,
   initialMonths = 36,
   initialContractType,
-  initialQarzMethod = "equal_monthly",
+  initialQarzMethod,
   initialMarriageTier = "standard_300",
   minAmount = 10_000_000,
   maxAmount = 1_000_000_000,
@@ -140,8 +140,8 @@ export function LoanCalculator({
   const [rate, setRate] = useState<number>(initialRate);
   const [months, setMonths] = useState<number>(initialMonths);
   const [contractType, setContractType] = useState<ContractType>(defaultContract);
-  const [qarzMethod, setQarzMethod] = useState<QarzMethod>(initialQarzMethod);
-  const [marriageQarzMethod, setMarriageQarzMethod] = useState<QarzMethod>("annual_11m");
+  const [qarzMethod, setQarzMethod] = useState<QarzMethod>(initialQarzMethod ?? "equal_monthly");
+  const [marriageQarzMethod, setMarriageQarzMethod] = useState<QarzMethod>(initialQarzMethod ?? "annual_11m");
   const [allowIllustrativePartialYear, setAllowIllustrativePartialYear] = useState(false);
   const [annualStep, setAnnualStep] = useState<number>(10);
   const [settledAtMonth, setSettledAtMonth] = useState<number>(Math.min(12, Math.max(1, initialMonths - 1)));
@@ -205,7 +205,9 @@ export function LoanCalculator({
 
   const calc = useMemo(() => {
     if (mode === "stepped") {
-      return calculateSteppedInstallments(amount, rate, months, annualStep, true, "morabaha");
+      const steppedContract: Exclude<ContractType, "qarz_al_hasaneh"> =
+        effectiveContract === "qarz_al_hasaneh" ? "morabaha" : effectiveContract;
+      return calculateSteppedInstallments(amount, rate, months, annualStep, true, steppedContract);
     }
     if (mode === "early_settlement") {
       return calculateEarlySettlement(amount, rate, months, clampedSettledMonth, {
@@ -237,12 +239,17 @@ export function LoanCalculator({
     marriageQarzMethod,
   ]);
 
+  const onChangeRef = useRef(onChange);
+  const adapterRef = useRef(adapter);
+  onChangeRef.current = onChange;
+  adapterRef.current = adapter;
+
   useEffect(() => {
     if (!calc.errorCode) {
-      onChange?.(calc);
-      adapter?.onCalculate?.(calc);
+      onChangeRef.current?.(calc);
+      adapterRef.current?.onCalculate?.(calc);
     }
-  }, [calc, onChange, adapter]);
+  }, [calc]);
 
   const hasError = Boolean(calc.errorCode);
   const amountEmptyWhileEditing = isAmountFocused && rawAmountInput.trim() === "";
@@ -321,12 +328,12 @@ export function LoanCalculator({
   }, [locale]);
   useEffect(() => {
     const timer = setTimeout(() => {
-      if (calc.errorMessage) {
-        setAnnouncement(
-          `${labels.announcementErrorPrefix}${
-            locale === "fa-IR" ? formatPersianText(calc.errorMessage) : calc.errorMessage
-          }`
-        );
+      if (calc.errorCode || calc.errorMessage) {
+        const errText =
+          locale === "en-US"
+            ? (calc.errorCode && labels.errorMessages?.[calc.errorCode]) || labels.errorFallbackTitle
+            : formatPersianText(calc.errorMessage);
+        setAnnouncement(`${labels.announcementErrorPrefix}${errText}`);
       } else {
         setAnnouncement(
           `${labels.announcementMonthlyLabel} ${fmtMoney(calc.monthlyPayment)}; ${labels.announcementTotalLabel} ${fmtMoney(calc.totalPaymentToman)}`
@@ -347,6 +354,19 @@ export function LoanCalculator({
 
   const safeMin = Math.min(minAmount, maxAmount);
   const safeMax = Math.max(minAmount, maxAmount);
+  const fmtBound = (val: number) => {
+    if (val >= 1_000_000_000 && val % 1_000_000_000 === 0) {
+      const b = val / 1_000_000_000;
+      return locale === "en-US" ? `${b}B ${primaryCurrency}` : `${fmtDigits(b)} میلیارد ${primaryCurrency}`;
+    }
+    if (val >= 1_000_000 && val % 1_000_000 === 0) {
+      const m = val / 1_000_000;
+      return locale === "en-US" ? `${m}M ${primaryCurrency}` : `${fmtDigits(m)} میلیون ${primaryCurrency}`;
+    }
+    return fmtMoney(val);
+  };
+  const resolvedMinLabel = labelOverrides?.amountMinLabel ?? fmtBound(safeMin);
+  const resolvedMaxLabel = labelOverrides?.amountMaxLabel ?? fmtBound(safeMax);
   const clampedAmount = Math.min(safeMax, Math.max(safeMin, amount));
   const amountRange = Math.max(1, safeMax - safeMin);
   const amountSliderPct = ((clampedAmount - safeMin) / amountRange) * 100;
@@ -363,7 +383,7 @@ export function LoanCalculator({
   const termInputId = `${uid}-term`;
 
   return (
-    <div
+    <section
       dir={dir}
       className={`olc-root ${className}`.trim()}
       aria-label={labels.containerAriaLabel}
@@ -536,9 +556,9 @@ export function LoanCalculator({
                     }}
                     className="olc-range olc-focus"
                   />
-                  <div className="olc-range-bounds" dir={dir}>
-                    <span>{labels.amountMinLabel}</span>
-                    <span>{labels.amountMaxLabel}</span>
+                  <div className="olc-range-bounds" dir="ltr">
+                    <span dir={dir}>{resolvedMinLabel}</span>
+                    <span dir={dir}>{resolvedMaxLabel}</span>
                   </div>
                 </div>
 
@@ -879,11 +899,11 @@ export function LoanCalculator({
                       }}
                       className="olc-range olc-focus"
                     />
-                    <div className="olc-range-bounds olc-text-emerald-dark" dir={dir}>
-                      <span>
+                    <div className="olc-range-bounds olc-text-emerald-dark" dir="ltr">
+                      <span dir={dir}>
                         {labels.settlementInstallmentWord} {fmtDigits(1)}
                       </span>
-                      <span>
+                      <span dir={dir}>
                         {labels.settlementInstallmentWord} {fmtDigits(settlementMax)}
                       </span>
                     </div>
@@ -948,14 +968,14 @@ export function LoanCalculator({
               {annualFees && annualFees.length > 0 && (
                 <div className="olc-table-section">
                   <h5 className="olc-table-heading">{labels.annualFeeTableHeading}</h5>
-                  <div className="olc-table-scroll">
+                  <div className="olc-table-scroll" role="region" tabIndex={0} aria-label={labels.annualFeeTableHeading}>
                     <table className="olc-table">
                       <thead>
                         <tr>
-                          <th>{labels.annualFeeColYear}</th>
-                          <th>{labels.annualFeeColDueMonth}</th>
-                          <th>{labels.annualFeeColStartBalance}</th>
-                          <th>{labels.annualFeeColFee}</th>
+                          <th scope="col">{labels.annualFeeColYear}</th>
+                          <th scope="col">{labels.annualFeeColDueMonth}</th>
+                          <th scope="col">{labels.annualFeeColStartBalance}</th>
+                          <th scope="col">{labels.annualFeeColFee}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -991,13 +1011,13 @@ export function LoanCalculator({
               {yearlyStepRows.length > 0 && (
                 <div className="olc-table-section">
                   <h5 className="olc-table-heading">{labels.steppedSummaryHeading}</h5>
-                  <div className="olc-table-scroll">
+                  <div className="olc-table-scroll" role="region" tabIndex={0} aria-label={labels.steppedSummaryHeading}>
                     <table className="olc-table">
                       <thead>
                         <tr>
-                          <th>{labels.steppedColYear}</th>
-                          <th>{labels.steppedColRange}</th>
-                          <th>{labels.steppedColPayment}</th>
+                          <th scope="col">{labels.steppedColYear}</th>
+                          <th scope="col">{labels.steppedColRange}</th>
+                          <th scope="col">{labels.steppedColPayment}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1028,19 +1048,19 @@ export function LoanCalculator({
                     {fmtDigits(calc.amortizationSchedule.length)}{" "}
                     {labels.monthlyTableHeadingSuffix}
                   </h5>
-                  <div className="olc-table-scroll olc-table-scroll-tall">
+                  <div className="olc-table-scroll olc-table-scroll-tall" role="region" tabIndex={0} aria-label={`${labels.monthlyTableHeadingPrefix}${fmtDigits(calc.amortizationSchedule.length)} ${labels.monthlyTableHeadingSuffix}`}>
                     <table className="olc-table olc-table-compact">
                       <thead>
                         <tr>
-                          <th>{labels.monthlyColMonth}</th>
-                          <th>{labels.monthlyColPayment}</th>
-                          <th>{labels.monthlyColPrincipal}</th>
-                          <th>
+                          <th scope="col">{labels.monthlyColMonth}</th>
+                          <th scope="col">{labels.monthlyColPayment}</th>
+                          <th scope="col">{labels.monthlyColPrincipal}</th>
+                          <th scope="col">
                             {calc.contractType === "qarz_al_hasaneh"
                               ? labels.monthlyColFee
                               : labels.monthlyColProfit}
                           </th>
-                          <th>{labels.monthlyColBalance}</th>
+                          <th scope="col">{labels.monthlyColBalance}</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -1069,7 +1089,7 @@ export function LoanCalculator({
           )}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 

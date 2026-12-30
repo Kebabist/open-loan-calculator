@@ -36,6 +36,12 @@ export function isJalaliLeapYear(year: number): boolean {
 }
 
 export function getJalaliMonthLength(year: number, month: number): number {
+  if (!Number.isInteger(year)) {
+    throw new Error(`Invalid Jalali year: ${year}`);
+  }
+  if (!Number.isInteger(month)) {
+    throw new Error(`Invalid Jalali month: ${month}`);
+  }
   if (month >= 1 && month <= 6) return 31;
   if (month >= 7 && month <= 11) return 30;
   if (month === 12) return isJalaliLeapYear(year) ? 30 : 29;
@@ -72,8 +78,14 @@ export function formatJalaliDate(d: JalaliDate): string {
 
 export function jalaliToDayNumber(d: JalaliDate): number {
   let days = d.day;
-  for (let y = JALALI_MIN_YEAR; y < d.year; y++) {
-    days += isJalaliLeapYear(y) ? 366 : 365;
+  if (d.year >= JALALI_MIN_YEAR) {
+    for (let y = JALALI_MIN_YEAR; y < d.year; y++) {
+      days += isJalaliLeapYear(y) ? 366 : 365;
+    }
+  } else {
+    for (let y = d.year; y < JALALI_MIN_YEAR; y++) {
+      days -= isJalaliLeapYear(y) ? 366 : 365;
+    }
   }
   for (let m = 1; m < d.month; m++) {
     days += getJalaliMonthLength(d.year, m);
@@ -90,6 +102,16 @@ export function diffJalaliDays(start: JalaliDate, end: JalaliDate): number {
  * (e.g., 1404/06/31 + 6m => 1404/12/29).
  */
 export function addJalaliMonths(d: JalaliDate, monthsToAdd: number): JalaliDate {
+  if (!Number.isInteger(monthsToAdd)) {
+    throw new RangeError(`monthsToAdd must be an integer, received ${monthsToAdd}`);
+  }
+  if (!Number.isInteger(d.year) || !Number.isInteger(d.month) || !Number.isInteger(d.day)) {
+    throw new RangeError("JalaliDate components must be integers");
+  }
+  const maxInputDay = getJalaliMonthLength(d.year, d.month);
+  if (d.day < 1 || d.day > maxInputDay) {
+    throw new RangeError(`Invalid Jalali day ${d.day} for ${d.year}/${d.month}`);
+  }
   const totalMonths = d.year * 12 + (d.month - 1) + monthsToAdd;
   const year = Math.floor(totalMonths / 12);
   const month = (((totalMonths % 12) + 12) % 12) + 1;
@@ -115,6 +137,11 @@ export function classifyJalaliOverdueTier(
   const dueN = jalaliToDayNumber(dueDate);
   const assessN = jalaliToDayNumber(assessmentDate);
   const elapsedDays = assessN - dueN;
+  if (elapsedDays < 0) {
+    throw new RangeError(
+      `assessmentDate (${formatJalaliDate(assessmentDate)}) must not precede dueDate (${formatJalaliDate(dueDate)})`
+    );
+  }
 
   const b1End = jalaliToDayNumber(addJalaliMonths(dueDate, 2));
   const b2End = jalaliToDayNumber(addJalaliMonths(dueDate, 6));
