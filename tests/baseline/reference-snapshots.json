@@ -1781,7 +1781,7 @@
         "lastMonthPayment": 9591371,
         "totalInterestToman": 2953713157,
         "totalPaymentToman": 3453713157,
-        "interestToPaymentRatioPercent": 85.5228278299083,
+        "interestToPaymentRatioPercent": 85.52282782990828,
         "amortizationSchedule": [
           {
             "month": 1,
@@ -4344,7 +4344,7 @@
         "lastMonthPayment": 2539342716,
         "totalInterestToman": 52360564553,
         "totalPaymentToman": 152360564553,
-        "interestToPaymentRatioPercent": 34.36621852026933,
+        "interestToPaymentRatioPercent": 34.366218520269335,
         "amortizationSchedule": [
           {
             "month": 1,
@@ -4873,7 +4873,7 @@
         "lastMonthPayment": 11001602,
         "totalInterestToman": 12019191,
         "totalPaymentToman": 132019191,
-        "interestToPaymentRatioPercent": 9.104124111774023,
+        "interestToPaymentRatioPercent": 9.104124111774022,
         "amortizationSchedule": [
           {
             "month": 1,
@@ -4998,7 +4998,7 @@
         "lastMonthPayment": 11001602,
         "totalInterestToman": 12019191,
         "totalPaymentToman": 132019191,
-        "interestToPaymentRatioPercent": 9.104124111774023,
+        "interestToPaymentRatioPercent": 9.104124111774022,
         "amortizationSchedule": [],
         "estimateMeta": {
           "isEstimate": true,
@@ -8136,7 +8136,7 @@
         "lastMonthPayment": 10033333,
         "totalInterestToman": 33333,
         "totalPaymentToman": 10033333,
-        "interestToPaymentRatioPercent": 0.332222602399422,
+        "interestToPaymentRatioPercent": 0.33222260239942203,
         "amortizationSchedule": [
           {
             "month": 1,
@@ -8199,7 +8199,7 @@
         "lastMonthPayment": 10869448,
         "totalInterestToman": 5236111,
         "totalPaymentToman": 135236111,
-        "interestToPaymentRatioPercent": 3.8718290264942627,
+        "interestToPaymentRatioPercent": 3.8718290264942623,
         "amortizationSchedule": [
           {
             "month": 1,
@@ -13921,7 +13921,7 @@
         "lastMonthPayment": 3181838,
         "totalInterestToman": 77000003,
         "totalPaymentToman": 427000003,
-        "interestToPaymentRatioPercent": 18.03278746112796,
+        "interestToPaymentRatioPercent": 18.032787461127956,
         "amortizationSchedule": [
           {
             "month": 1,
@@ -17489,7 +17489,7 @@
         "lastMonthPayment": 6363676,
         "totalInterestToman": 154000006,
         "totalPaymentToman": 854000006,
-        "interestToPaymentRatioPercent": 18.03278746112796,
+        "interestToPaymentRatioPercent": 18.032787461127956,
         "amortizationSchedule": [
           {
             "month": 1,
@@ -21057,7 +21057,7 @@
         "lastMonthPayment": 6363676,
         "totalInterestToman": 154000006,
         "totalPaymentToman": 854000006,
-        "interestToPaymentRatioPercent": 18.03278746112796,
+        "interestToPaymentRatioPercent": 18.032787461127956,
         "amortizationSchedule": [
           {
             "month": 1,
@@ -21957,7 +21957,7 @@
         "lastMonthPayment": 7087113,
         "totalInterestToman": 150459153,
         "totalPaymentToman": 850459153,
-        "interestToPaymentRatioPercent": 17.69152021813798,
+        "interestToPaymentRatioPercent": 17.691520218137978,
         "amortizationSchedule": [
           {
             "month": 1,
@@ -23006,7 +23006,7 @@
           "lastMonthPayment": 6363676,
           "totalInterestToman": 154000006,
           "totalPaymentToman": 854000006,
-          "interestToPaymentRatioPercent": 18.03278746112796,
+          "interestToPaymentRatioPercent": 18.032787461127956,
           "amortizationSchedule": [
             {
               "month": 1,
@@ -24030,7 +24030,7 @@
           "lastMonthPayment": 12029702,
           "totalInterestToman": 94892085,
           "totalPaymentToman": 394892085,
-          "interestToPaymentRatioPercent": 24.029877681645605,
+          "interestToPaymentRatioPercent": 24.02987768164561,
           "amortizationSchedule": [
             {
               "month": 1,

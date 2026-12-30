@@ -29,8 +29,10 @@ import {
   dMul,
   dPow,
   dPowNegative,
+  dRatioPercent,
   dRoundInt,
   dSub,
+  dToNumber,
   DECIMAL_SCALE,
   MAX_SAFE_TOMAN_FOR_RIAL,
   toRial,
@@ -628,7 +630,7 @@ function runExactAnnuity(
     lastMonthPayment: lastPayment,
     totalInterestToman: totalInterest,
     totalPaymentToman: totalPayment,
-    interestToPaymentRatioPercent: totalPayment > 0 ? (totalInterest / totalPayment) * 100 : 0,
+    interestToPaymentRatioPercent: dRatioPercent(totalInterest, totalPayment),
     amortizationSchedule: schedule,
     estimateMeta: {
       isEstimate: true,
@@ -773,7 +775,7 @@ export function calculateQarzAlHasaneh(
       lastMonthPayment: total,
       totalInterestToman: oneMonthFee,
       totalPaymentToman: total,
-      interestToPaymentRatioPercent: total > 0 ? (oneMonthFee / total) * 100 : 0,
+      interestToPaymentRatioPercent: dRatioPercent(oneMonthFee, total),
       amortizationSchedule: schedule,
       estimateMeta: {
         isEstimate: true,
@@ -927,7 +929,7 @@ export function calculateQarzAlHasaneh(
     lastMonthPayment: lastPayment,
     totalInterestToman: totalFee,
     totalPaymentToman: totalPayment,
-    interestToPaymentRatioPercent: totalPayment > 0 ? (totalFee / totalPayment) * 100 : 0,
+    interestToPaymentRatioPercent: dRatioPercent(totalFee, totalPayment),
     amortizationSchedule: schedule,
     estimateMeta: {
       isEstimate: true,
@@ -1284,7 +1286,7 @@ export function calculateSteppedInstallments(
     lastMonthPayment,
     totalInterestToman: totalInterest,
     totalPaymentToman: totalPayment,
-    interestToPaymentRatioPercent: totalPayment > 0 ? (totalInterest / totalPayment) * 100 : 0,
+    interestToPaymentRatioPercent: dRatioPercent(totalInterest, totalPayment),
     amortizationSchedule: schedule,
     estimateMeta: {
       isEstimate: true,
@@ -1472,7 +1474,7 @@ export function calculateEarlySettlement(
 
   const discountToman = isQarz
     ? futureInterest
-    : dRoundInt(dMul(dFromNumber(eligibleFutureInterest), dFromNumber(0.9)));
+    : dRoundInt(dDiv(dMul(dFromNumber(eligibleFutureInterest), dFromNumber(9)), dFromNumber(10)));
   const retainedFeeOrProfit = futureInterest - discountToman;
   const settlementPayableAmount = remainingPrincipal + retainedFeeOrProfit;
 
@@ -1629,7 +1631,7 @@ export function calculateMarriageLoan(
       lastMonthPayment: single.lastMonthPayment !== undefined ? single.lastMonthPayment * 2 : undefined,
       totalInterestToman: totalInterest,
       totalPaymentToman: totalPayment,
-      interestToPaymentRatioPercent: totalPayment > 0 ? (totalInterest / totalPayment) * 100 : 0,
+      interestToPaymentRatioPercent: dRatioPercent(totalInterest, totalPayment),
       amortizationSchedule: doubledSchedule,
       estimateMeta: single.estimateMeta
         ? {
@@ -1963,18 +1965,10 @@ export function calculateOverduePenalty(
     };
   }
 
-  const decToNumber = (d: bigint): number => {
-    const neg = d < BigInt(0);
-    const abs = neg ? -d : d;
-    const intPart = abs / DECIMAL_SCALE;
-    const fracPart = (abs % DECIMAL_SCALE).toString().padStart(36, "0").replace(/0+$/, "");
-    return Number(`${neg ? "-" : ""}${intPart}${fracPart ? `.${fracPart}` : ""}`);
-  };
-
   if (overdueInstallmentToman === 0 || effectiveDays === 0) {
     const isQarzZero = resolvedContractType === "qarz_al_hasaneh" && penaltySpreadPercent === undefined;
     const qarzZeroCapDec = dSub(dFromNumber(12), dFromNumber(safeRate));
-    const qarzZeroCap = qarzZeroCapDec > BigInt(0) ? decToNumber(qarzZeroCapDec) : 0;
+    const qarzZeroCap = qarzZeroCapDec > BigInt(0) ? dToNumber(qarzZeroCapDec) : 0;
     const zeroSpread = isQarzZero
       ? qarzZeroCap
       : Math.max(0, penaltySpreadPercent ?? 0);
@@ -2011,7 +2005,7 @@ export function calculateOverduePenalty(
   // Explicit custom spread caller override (preserves legacy unit-test/custom formula compatibility)
   if (penaltySpreadPercent !== undefined) {
     const effectiveRateDec = dAdd(contractRateDec, dFromNumber(penaltySpreadPercent));
-    const effectiveRate = decToNumber(effectiveRateDec);
+    const effectiveRate = dToNumber(effectiveRateDec);
     const penaltyToman = dRoundInt(
       dDiv(dMul(dMul(amountDec, effectiveRateDec), dFromNumber(effectiveDays)), denom)
     );
@@ -2068,7 +2062,7 @@ export function calculateOverduePenalty(
       dDiv(dMul(dMul(amountDec, dFromNumber(fixedRate)), dFromNumber(effectiveDays)), denom)
     );
     const forgivenessCapDec = dSub(dFromNumber(fixedRate), contractRateDec);
-    const forgivenessCap = forgivenessCapDec > BigInt(0) ? decToNumber(forgivenessCapDec) : 0;
+    const forgivenessCap = forgivenessCapDec > BigInt(0) ? dToNumber(forgivenessCapDec) : 0;
     const leapNote = jalaliClass?.spansLeapYear
       ? `بازه انتخابی با سال کبیسه هم‌پوشانی دارد؛ محاسبه بر مبنای ${daysInYear} روز انجام شده است.`
       : undefined;
@@ -2131,7 +2125,7 @@ export function calculateOverduePenalty(
   else if (tier === "overdue_2_6m") spread = 8;
 
   const effectiveRateDec = dAdd(contractRateDec, dFromNumber(spread));
-  const effectiveRate = decToNumber(effectiveRateDec);
+  const effectiveRate = dToNumber(effectiveRateDec);
   const retroactivePenalty = dRoundInt(
     dDiv(dMul(dMul(amountDec, effectiveRateDec), dFromNumber(effectiveDays)), denom)
   );
