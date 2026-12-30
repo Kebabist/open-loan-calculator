@@ -9,9 +9,11 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import * as esm from "../dist/esm/core/index.js";
+import * as esmDecimal from "../dist/esm/core/decimal.js";
 
 const require = createRequire(import.meta.url);
 const cjs = require("../dist/cjs/core/index.js") as typeof esm;
+const cjsDecimal = require("../dist/cjs/core/decimal.js") as typeof esmDecimal;
 
 const SEED = 20261227;
 function mulberry32(seed: number) {
@@ -76,6 +78,165 @@ test("DEC-04-error-guards", () => {
   assert.throws(() => esm.dPow(esm.DECIMAL_SCALE, 1.5));
   assert.throws(() => esm.dFromNumber(Number.NaN));
   assert.throws(() => esm.dFromNumber(Number.POSITIVE_INFINITY));
+});
+
+test("REG-DEC-05-internal-helpers-not-public-root", () => {
+  // DEC-03: keep precision helpers internal to decimal.ts, not added to public root index.ts
+  for (const name of ["dFromString", "dToNumber", "dRatioPercent"]) {
+    assert.equal(name in esm, false, `${name} must not leak onto ESM root export`);
+    assert.equal(name in cjs, false, `${name} must not leak onto CJS root export`);
+  }
+  assert.equal(typeof (esmDecimal as Record<string, unknown>).dFromString, "function");
+  assert.equal(typeof (cjsDecimal as Record<string, unknown>).dFromString, "function");
+  assert.equal(typeof (esmDecimal as Record<string, unknown>).dToNumber, "function");
+  assert.equal(typeof (cjsDecimal as Record<string, unknown>).dToNumber, "function");
+  assert.equal(typeof (esmDecimal as Record<string, unknown>).dRatioPercent, "function");
+  assert.equal(typeof (cjsDecimal as Record<string, unknown>).dRatioPercent, "function");
+});
+
+test("REG-DEC-06-dFromString-exact-and-36th-digit-rounding", () => {
+  const dFromStrE = (esmDecimal as unknown as { dFromString: (s: string) => bigint }).dFromString;
+  const dFromStrC = (cjsDecimal as unknown as { dFromString: (s: string) => bigint }).dFromString;
+  assert.equal(dFromStrE("18.1234567890123456789"), 181234567890123456789n * 10n ** 17n);
+  assert.equal(dFromStrC("18.1234567890123456789"), 181234567890123456789n * 10n ** 17n);
+  assert.equal(dFromStrE("-18.1234567890123456789"), -(181234567890123456789n * 10n ** 17n));
+  assert.equal(dFromStrE("0." + "0".repeat(36) + "5"), 1n);
+  assert.equal(dFromStrE("-" + "0." + "0".repeat(36) + "5"), -1n);
+  assert.equal(dFromStrE("0." + "0".repeat(36) + "4999999999"), 0n);
+  assert.equal(dFromStrE("-" + "0." + "0".repeat(36) + "4999999999"), 0n);
+  assert.equal(dFromStrE("0." + "0".repeat(36) + "5000000001"), 1n);
+  assert.equal(dFromStrE("-" + "0." + "0".repeat(36) + "5000000001"), -1n);
+  assert.equal(dFromStrE("+42.25"), 4225n * 10n ** 34n);
+  assert.equal(dFromStrE("-0"), 0n);
+  assert.equal(dFromStrE("-0.000"), 0n);
+  assert.equal(dFromStrE("0"), 0n);
+  // Consistency with scientific notation path in dFromNumber
+  assert.equal(dFromStrE("0." + "0".repeat(36) + "5"), esm.dFromNumber(5e-37));
+  assert.equal(dFromStrE("-" + "0." + "0".repeat(36) + "5"), esm.dFromNumber(-5e-37));
+  // Strict rejection of malformed, whitespace, non-decimal, scientific, and non-finite inputs
+  for (const bad of [
+    "",
+    "   ",
+    " 1.5",
+    "1.5 ",
+    "1.5\n",
+    "0x10",
+    "0b101",
+    "0o77",
+    "1e7",
+    "1E-5",
+    "NaN",
+    "Infinity",
+    "-Infinity",
+    "1,000",
+    ".",
+    ".5",
+    "5.",
+    "+",
+    "-",
+    "1.2.3",
+    "abc",
+  ]) {
+    assert.throws(() => dFromStrE(bad), `expected dFromString to reject ${JSON.stringify(bad)}`);
+    assert.throws(() => dFromStrC(bad), `expected CJS dFromString to reject ${JSON.stringify(bad)}`);
+  }
+});
+
+test("REG-DEC-07-dToNumber-boundaries", () => {
+  const dToNumE = (esmDecimal as unknown as { dToNumber: (d: bigint) => number }).dToNumber;
+  const dToNumC = (cjsDecimal as unknown as { dToNumber: (d: bigint) => number }).dToNumber;
+  assert.ok(Object.is(dToNumE(0n), 0));
+  assert.ok(Object.is(dToNumC(0n), 0));
+  assert.equal(dToNumE(esm.DECIMAL_SCALE), 1);
+  assert.equal(dToNumE(-esm.DECIMAL_SCALE), -1);
+  assert.equal(dToNumE(185n * 10n ** 35n), 18.5);
+  assert.equal(dToNumC(-185n * 10n ** 35n), -18.5);
+  assert.equal(dToNumE(1n), 1e-36);
+  assert.equal(dToNumE(-1n), -1e-36);
+  // Overflow beyond Number.MAX_VALUE (~1.797e308)
+  assert.equal(dToNumE(10n ** 345n), Number.POSITIVE_INFINITY);
+  assert.equal(dToNumE(-(10n ** 345n)), Number.NEGATIVE_INFINITY);
+});
+
+test("REG-DEC-08-dRatioPercent-single-rounding-esm-cjs", () => {
+  const dRatioE = (esmDecimal as unknown as { dRatioPercent: (n: number, d: number) => number }).dRatioPercent;
+  const dRatioC = (cjsDecimal as unknown as { dRatioPercent: (n: number, d: number) => number }).dRatioPercent;
+  // Exact values independently verified via Python fractions.Fraction(num * 100, den)
+  const cases: Array<[number, number, number]> = [
+    [2953713157, 3453713157, 85.52282782990828],
+    [52360564553, 152360564553, 34.366218520269335],
+    [12019191, 132019191, 9.104124111774022],
+    [33333, 10033333, 0.33222260239942203],
+    [5236111, 135236111, 3.8718290264942623],
+    [77000003, 427000003, 18.032787461127956],
+    [154000006, 854000006, 18.032787461127956],
+    [150459153, 850459153, 17.691520218137978],
+    [0, 100_000_000, 0],
+    [100, 0, 0],
+    [100, -50, 0],
+    [Number.NaN, 100, 0],
+    [100, Number.POSITIVE_INFINITY, 0],
+  ];
+  for (const [n, d, exp] of cases) {
+    assert.equal(dRatioE(n, d), exp, `ESM dRatioPercent(${n}, ${d})`);
+    assert.equal(dRatioC(n, d), exp, `CJS dRatioPercent(${n}, ${d})`);
+  }
+  assert.ok(Object.is(dRatioE(0, 100), 0));
+  // Verify loan-math.ts returns exact ratio across calculation modes
+  const eqMax = esm.calculateEqualInstallments(500_000_000, 23, 360, true);
+  assert.equal(eqMax.interestToPaymentRatioPercent, 85.52282782990828);
+  const marriage = esm.calculateMarriageLoan("youth_350", "annual_11m");
+  assert.equal(marriage.interestToPaymentRatioPercent, 18.032787461127956);
+});
+
+test("REG-DEC-09-roundToMultiple-fractional-negative-overflow-esm-cjs", () => {
+  assert.equal(esm.roundToMultiple(1234, 100), 1200);
+  assert.equal(esm.roundToMultiple(1250, 100), 1300);
+  assert.equal(esm.roundToMultiple(-1250, 100), -1300);
+  assert.equal(cjs.roundToMultiple(-1250, 100), -1300);
+  assert.equal(esm.roundToMultiple(1.23, 0.1), 1.2);
+  assert.equal(cjs.roundToMultiple(1.23, 0.1), 1.2);
+  assert.equal(esm.roundToMultiple(1.005, 0.01), 1.01);
+  assert.equal(esm.roundToMultiple(-1.005, 0.01), -1.01);
+  assert.equal(esm.roundToMultiple(3.55, 0.1), 3.6);
+  assert.ok(Object.is(esm.roundToMultiple(-0.01, 100), 0));
+  assert.ok(Object.is(esm.roundToMultiple(-0, 100), 0));
+  // Safe integer boundary and overflow
+  assert.equal(esm.roundToMultiple(Number.MAX_SAFE_INTEGER, 1), Number.MAX_SAFE_INTEGER);
+  assert.ok(Number.isNaN(esm.roundToMultiple(Number.MAX_SAFE_INTEGER, 4)));
+  assert.ok(Number.isNaN(esm.roundToMultiple(-Number.MAX_SAFE_INTEGER, 4)));
+  assert.ok(Number.isNaN(esm.roundToMultiple(1e20, 10)));
+  // Sub-scale unit rounding to 0n returns NaN safely
+  assert.ok(Number.isNaN(esm.roundToMultiple(1, 1e-37)));
+  assert.ok(Number.isNaN(esm.roundToMultiple(Number.POSITIVE_INFINITY, 100)));
+  assert.ok(Number.isNaN(esm.roundToMultiple(100, Number.POSITIVE_INFINITY)));
+  assert.ok(Number.isNaN(esm.roundToMultiple(Number.NaN, 100)));
+});
+
+test("REG-DEC-10-early-settlement-exact-9-10-rational", () => {
+  // Check exact 9/10 half-away-from-zero across small, midpoint, and large values
+  const cases: Array<[number, number]> = [
+    [0, 0],
+    [1, 1],
+    [4, 4],
+    [5, 5],
+    [6, 5],
+    [15, 14],
+    [25, 23],
+    [99_999_999_995, 89_999_999_996],
+    [1_000_000_000_000, 900_000_000_000],
+  ];
+  for (const [x, expected] of cases) {
+    const got = esm.dRoundInt(esm.dDiv(esm.dMul(esm.dFromNumber(x), esm.dFromNumber(9)), esm.dFromNumber(10)));
+    assert.equal(got, expected, `9/10 rounding failed for ${x}`);
+  }
+  // End-to-end early settlement check (commercial morabaha rebate == round_half_up(futureInterest * 9 / 10))
+  const es = esm.calculateEarlySettlement(100_000_000, 18, 24, 6, { contractType: "morabaha" });
+  assert.equal(es.errorCode, undefined);
+  const futInt = es.earlySettlementBreakdown!.futureScheduledInterestOrFeeToman;
+  const expectedRebate = Number((2n * BigInt(futInt) * 9n + 10n) / 20n);
+  assert.equal(es.earlySettlementDiscountToman, expectedRebate);
+  assert.equal(es.settlementPayableAmountToman, es.earlySettlementBreakdown!.remainingPrincipalToman + (futInt - expectedRebate));
 });
 
 // =========================================================================

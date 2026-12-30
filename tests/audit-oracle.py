@@ -690,7 +690,23 @@ def main() -> int:
         "es": {"total": 0, "exact_match": 0},
         "marriage": {"total": 0, "exact_match": 0},
         "penalty": {"total": 0, "exact_match": 0, "float_drift_cases": []},
+        "ratio": {"checked": 0, "exact_match": 0},
     }
+
+    def check_ratio(cid: str, kind: str, actual_ratio: Any, exp_interest: int, exp_total: int) -> None:
+        stats["ratio"]["checked"] += 1
+        expected_ratio = float(Fraction(exp_interest * 100, exp_total)) if exp_total > 0 else 0.0
+        if actual_ratio == expected_ratio:
+            stats["ratio"]["exact_match"] += 1
+        else:
+            mismatches.append({
+                "id": cid,
+                "kind": f"{kind}_ratio",
+                "expected": expected_ratio,
+                "actual": actual_ratio,
+                "totalInterestToman": exp_interest,
+                "totalPaymentToman": exp_total,
+            })
 
     for item in results:
         cid = item["id"]
@@ -732,6 +748,7 @@ def main() -> int:
             stats["annuity"]["max_int_diff"] = max(stats["annuity"]["max_int_diff"], idiff)
             if pd == 0 and td == 0 and idiff == 0 and e["lastMonthPayment"] == exp["lastMonthPayment"]:
                 stats["annuity"]["exact_match"] += 1
+                check_ratio(cid, kind, e["interestToPaymentRatioPercent"], exp["totalInterestToman"], exp["totalPaymentToman"])
             else:
                 mismatches.append({
                     "id": cid, "kind": kind, "inputs": [P, R, n, ct],
@@ -786,6 +803,7 @@ def main() -> int:
                 and e["firstMonthPayment"] == exp["firstMonthPayment"]
                 and e["lastMonthPayment"] == exp["lastMonthPayment"]):
                 stats["a11"]["exact_match"] += 1
+                check_ratio(cid, kind, e["interestToPaymentRatioPercent"], exp["totalInterestToman"], exp["totalPaymentToman"])
             else:
                 mismatches.append({
                     "id": cid, "kind": kind, "inputs": [P, R, n, pol],
@@ -822,6 +840,7 @@ def main() -> int:
             stats["stepped"]["max_total_diff"] = max(stats["stepped"]["max_total_diff"], td)
             if pd == 0 and td == 0 and e["lastMonthPayment"] == exp["lastMonthPayment"]:
                 stats["stepped"]["exact_match"] += 1
+                check_ratio(cid, kind, e["interestToPaymentRatioPercent"], exp["totalInterestToman"], exp["totalPaymentToman"])
             else:
                 mismatches.append({
                     "id": cid, "kind": kind, "inputs": [P, R, n, s],
@@ -895,6 +914,7 @@ def main() -> int:
             )
             if ok:
                 stats["marriage"]["exact_match"] += 1
+                check_ratio(cid, kind, e["interestToPaymentRatioPercent"], exp_single["totalInterestToman"] * mult, exp_single["totalPaymentToman"] * mult)
             else:
                 mismatches.append({"id": cid, "kind": kind, "expected_mult": mult})
 

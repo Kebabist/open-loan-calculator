@@ -13,11 +13,55 @@ const ONE = BigInt(1);
 const TWO = BigInt(2);
 const TEN = BigInt(10);
 const NEG_ONE = BigInt(-1);
+const HUNDRED = BigInt(100);
+const STRICT_DECIMAL_RE = /^[+-]?\d+(?:\.\d+)?$/;
 
 export const DECIMAL_SCALE = TEN ** DECIMAL_PRECISION;
 const HALF_SCALE = DECIMAL_SCALE / TWO;
 
 export type DecimalBigInt = bigint;
+
+/**
+ * Scales signed decimal digits and base-10 exponent to 10^36 fixed-point
+ * using exact half-away-from-zero rounding beyond the 36th fractional digit.
+ */
+function scaleDecimalParts(
+  sign: bigint,
+  intPart: string,
+  fracPart: string,
+  exp: number
+): DecimalBigInt {
+  const digits = (intPart || "0") + fracPart;
+  const shift = exp - fracPart.length + DECIMAL_PRECISION_NUM;
+  if (shift >= 0) {
+    const scaled = BigInt(digits) * (TEN ** BigInt(shift));
+    return scaled === ZERO ? ZERO : sign * scaled;
+  }
+  const divPow = TEN ** BigInt(-shift);
+  const absDigits = BigInt(digits);
+  const rounded = (TWO * absDigits + divPow) / (TWO * divPow);
+  return rounded === ZERO ? ZERO : sign * rounded;
+}
+
+/**
+ * Parses a strict caller-supplied decimal string directly into a 36-decimal scaled BigInt
+ * without passing through IEEE-754 binary floating-point.
+ * Internal helper (not re-exported from package root `index.ts`).
+ *
+ * - Accepts optional leading sign and plain decimal digits (`18.5`, `-0.001`, `+42`).
+ * - Rejects whitespace, empty strings, non-decimal prefixes (`0x`/`0b`/`0o`), grouping commas,
+ *   scientific notation, `NaN`, `Infinity`, and malformed dot placement.
+ * - Rounds beyond the 36th fractional digit half-away-from-zero; normalizes `-0` to `0n`.
+ */
+export function dFromString(value: string): DecimalBigInt {
+  if (typeof value !== "string" || !STRICT_DECIMAL_RE.test(value)) {
+    throw new Error(`Invalid strict decimal string: ${String(value)}`);
+  }
+  const sign = value.startsWith("-") ? NEG_ONE : ONE;
+  const unsigned = value.replace(/^[+-]/, "");
+  const [intPart, fracPart = ""] = unsigned.split(".");
+  return scaleDecimalParts(sign, intPart, fracPart, 0);
+}
 
 /**
  * Converts a finite JS number into a 36-decimal scaled BigInt without binary float distortion.
@@ -39,22 +83,54 @@ export function dFromNumber(value: number): DecimalBigInt {
     const [mantissa, expStr] = unsigned.toLowerCase().split("e");
     const exp = parseInt(expStr, 10);
     const [intPart, fracPart = ""] = mantissa.split(".");
-    const digits = intPart + fracPart;
-    const shift = exp - fracPart.length + DECIMAL_PRECISION_NUM;
-    if (shift >= 0) {
-      return sign * BigInt(digits) * (TEN ** BigInt(shift));
-    }
-    const divPow = TEN ** BigInt(-shift);
-    const absDigits = BigInt(digits);
-    return sign * ((absDigits + divPow / TWO) / divPow);
+    return scaleDecimalParts(sign, intPart, fracPart, exp);
   }
 
   const [intPart, fracPart = ""] = unsigned.split(".");
-  const paddedFrac = (fracPart + "0".repeat(DECIMAL_PRECISION_NUM)).slice(
-    0,
-    DECIMAL_PRECISION_NUM
-  );
-  return sign * (BigInt(intPart || "0") * DECIMAL_SCALE + BigInt(paddedFrac));
+  return scaleDecimalParts(sign, intPart, fracPart, 0);
+}
+
+/**
+ * Converts a 36-decimal scaled BigInt to the nearest IEEE-754 JS number.
+ * Internal helper (not re-exported from package root `index.ts`).
+ *
+ * Note: conversion back to JS `number` is limited to ~15–17 significant digits
+ * and returns `Infinity` / `-Infinity` if magnitude exceeds `Number.MAX_VALUE`.
+ */
+export function dToNumber(val: DecimalBigInt): number {
+  if (val === ZERO) return 0;
+  const neg = val < ZERO;
+  const abs = neg ? -val : val;
+  const intPart = abs / DECIMAL_SCALE;
+  const fracPart = (abs % DECIMAL_SCALE)
+    .toString()
+    .padStart(DECIMAL_PRECISION_NUM, "0")
+    .replace(/0+$/, "");
+  const out = Number(`${neg ? "-" : ""}${intPart}${fracPart ? `.${fracPart}` : ""}`);
+  return out === 0 ? 0 : out;
+}
+
+/**
+ * Computes `(numerator / denominator) * 100` using a single exact BigInt fixed-point
+ * division rounded half-away-from-zero at 10^-36 before converting to JS `number`.
+ * Internal helper (not re-exported from package root `index.ts`).
+ *
+ * Returns `0` for non-finite inputs, `denominator <= 0`, or `numerator === 0`.
+ */
+export function dRatioPercent(numerator: number, denominator: number): number {
+  if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator <= 0) {
+    return 0;
+  }
+  if (numerator === 0) return 0;
+  if (Number.isSafeInteger(numerator) && Number.isSafeInteger(denominator)) {
+    const scaled = BigInt(numerator) * HUNDRED * DECIMAL_SCALE;
+    const den = BigInt(denominator);
+    const neg = scaled < ZERO;
+    const absScaled = neg ? -scaled : scaled;
+    const rounded = (TWO * absScaled + den) / (TWO * den);
+    return dToNumber(neg ? -rounded : rounded);
+  }
+  return dToNumber(dDiv(dMul(dFromNumber(numerator), dFromNumber(100)), dFromNumber(denominator)));
 }
 
 export function dAdd(a: DecimalBigInt, b: DecimalBigInt): DecimalBigInt {
@@ -120,12 +196,26 @@ export function dRoundInt(val: DecimalBigInt): number {
 }
 
 /**
- * Rounds a Toman amount to the nearest multiple (e.g., 100 Toman = 1,000 Rial).
+ * Rounds an amount to the nearest positive finite multiple using exact 36-decimal BigInt
+ * arithmetic and half-away-from-zero midpoint rounding (including fractional `0 < unit < 1`).
+ * Returns `NaN` for invalid inputs (`unit <= 0`, non-finite, sub-scale unit rounding to 0)
+ * or when the rounded output overflows representable finite / safe-integer bounds.
  */
 export function roundToMultiple(amount: number, unit: number): number {
   if (!Number.isFinite(amount) || !Number.isFinite(unit) || unit <= 0) return Number.NaN;
-  if (unit <= 1) return Math.round(amount);
-  return Math.round(amount / unit) * unit;
+  const a = dFromNumber(amount);
+  const u = dFromNumber(unit);
+  if (u === ZERO) return Number.NaN;
+  const neg = a < ZERO;
+  const absA = neg ? -a : a;
+  const roundedUnits = (TWO * absA + u) / (TWO * u);
+  if (roundedUnits === ZERO) return 0;
+  const resultScaled = (neg ? -roundedUnits : roundedUnits) * u;
+  const absResult = resultScaled < ZERO ? -resultScaled : resultScaled;
+  const out = dToNumber(resultScaled);
+  if (!Number.isFinite(out)) return Number.NaN;
+  if (absResult % DECIMAL_SCALE === ZERO && !Number.isSafeInteger(out)) return Number.NaN;
+  return out === 0 ? 0 : out;
 }
 
 /**

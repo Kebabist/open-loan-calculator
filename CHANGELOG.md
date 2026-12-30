@@ -4,6 +4,13 @@ All notable changes to `open-loan-calculator` will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed (Decimal Precision Hardening — candidate for `0.2.0`)
+- Replaced two-step IEEE-754 `(totalInterest / totalPayment) * 100` display-ratio calculations across all five `loan-math.ts` sites with internal `BigInt` single-division `dRatioPercent()`, eliminating 1-ULP double-rounding drift on `12` baseline snapshots (`10` direct + `2` API; `5.551e-17` to `-1.421e-14`; zero monetary or schedule values changed).
+- Upgraded `roundToMultiple()` in `src/core/decimal.ts` to exact 36-decimal `BigInt` arithmetic with half-away-from-zero midpoint rounding, accurate fractional units (`0 < unit < 1`), `+0` normalization, and `NaN` on sub-scale units or safe-integer overflow. **(Observable behavior change vs `0.1.1`: e.g. `roundToMultiple(-1250, 100)` is now `-1300`, `roundToMultiple(1.23, 0.1)` is now `1.2`, and unsafe integral overflow returns `NaN`.)**
+- Unified decimal-string scaling around a single half-away-from-zero helper in `src/core/decimal.ts` (`dFromString` internal helper for strict caller decimal strings + shared `dToNumber` replacing duplicate closure in `calculateOverduePenalty`), keeping `src/core/index.ts` public exports unchanged.
+- Expressed the commercial early-settlement `90%` unearned-profit rebate floor as exact rational `9 / 10` (`dDiv(dMul(x, 9), 10)`) instead of `dFromNumber(0.9)` (behaviorally identical across the verified domain).
+- Extended `tests/audit-edge-and-property.test.ts` with `REG-DEC-05`..`REG-DEC-10` and added independent Python `fractions.Fraction` ratio checks to `tests/audit-oracle.py`.
+
 ## [0.1.1] - 2026-12-30
 
 ### Changed (npm Registry Metadata & Documentation)
