@@ -513,6 +513,125 @@ test("REG-F5-F8-validation-tier-empty-null-and-safe-int", () => {
   assert.equal(esm.parseStrictNumber("9007199254740991", true), Number.MAX_SAFE_INTEGER);
 });
 
+test("REG-VAL-01-parseStrictNumber-number-safe-int-and-neg-zero", () => {
+  // Number path must enforce Number.isSafeInteger & normalize -0 to +0 across ESM & CJS
+  const unsafeNumbers = [
+    Number.MAX_SAFE_INTEGER + 1,
+    -(Number.MAX_SAFE_INTEGER + 1),
+    Number.MAX_SAFE_INTEGER + 2,
+    -(Number.MAX_SAFE_INTEGER + 2),
+  ];
+  for (const bad of unsafeNumbers) {
+    assert.ok(Number.isNaN(esm.parseStrictNumber(bad, true)), `ESM expected NaN for ${bad}`);
+    assert.ok(Number.isNaN(cjs.parseStrictNumber(bad, true)), `CJS expected NaN for ${bad}`);
+    assert.ok(Object.is(esm.parseStrictNumber(bad, false), bad));
+    assert.ok(Object.is(cjs.parseStrictNumber(bad, false), bad));
+  }
+  for (const safe of [Number.MAX_SAFE_INTEGER, Number.MIN_SAFE_INTEGER]) {
+    assert.ok(Object.is(esm.parseStrictNumber(safe, true), safe));
+    assert.ok(Object.is(cjs.parseStrictNumber(safe, true), safe));
+    assert.ok(Object.is(esm.parseStrictNumber(safe, false), safe));
+    assert.ok(Object.is(cjs.parseStrictNumber(safe, false), safe));
+  }
+  for (const zero of [0, -0]) {
+    for (const intOnly of [true, false]) {
+      assert.ok(Object.is(esm.parseStrictNumber(zero, intOnly), 0));
+      assert.ok(Object.is(cjs.parseStrictNumber(zero, intOnly), 0));
+    }
+  }
+  for (const dec of [18.5, -0.25]) {
+    assert.ok(Object.is(esm.parseStrictNumber(dec, false), dec));
+    assert.ok(Object.is(cjs.parseStrictNumber(dec, false), dec));
+    assert.ok(Number.isNaN(esm.parseStrictNumber(dec, true)));
+    assert.ok(Number.isNaN(cjs.parseStrictNumber(dec, true)));
+  }
+  for (const nonFinite of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
+    for (const intOnly of [true, false]) {
+      assert.ok(Number.isNaN(esm.parseStrictNumber(nonFinite, intOnly)));
+      assert.ok(Number.isNaN(cjs.parseStrictNumber(nonFinite, intOnly)));
+    }
+  }
+});
+
+test("REG-VAL-02-parseStrictNumber-string-number-parity-and-bounded-api", () => {
+  // Exact Object.is parity between numeric and string inputs across ESM & CJS
+  const parityCases: Array<[number, string, boolean]> = [
+    [0, "0", true],
+    [0, "+0", true],
+    [-0, "-0", true],
+    [-0, "-0", false],
+    [Number.MAX_SAFE_INTEGER, "9007199254740991", true],
+    [Number.MIN_SAFE_INTEGER, "-9007199254740991", true],
+    [Number.MAX_SAFE_INTEGER + 1, "9007199254740992", true],
+    [-(Number.MAX_SAFE_INTEGER + 1), "-9007199254740992", true],
+    [Number.MAX_SAFE_INTEGER + 2, "9007199254740994", true],
+    [-(Number.MAX_SAFE_INTEGER + 2), "-9007199254740994", true],
+    [Number.MAX_SAFE_INTEGER + 1, "9007199254740992", false],
+    [18.5, "18.5", false],
+    [18.5, "۱۸٫۵", false],
+    [18.5, "18.5", true],
+    [12_500, "١٢٬٥٠٠", true],
+    [300_000_000, "۳۰۰٬۰۰۰٬۰۰۰", true],
+    [Number.NaN, "NaN", false],
+    [Number.POSITIVE_INFINITY, "Infinity", false],
+    [Number.NEGATIVE_INFINITY, "-Infinity", true],
+  ];
+  for (const [numInput, strInput, intOnly] of parityCases) {
+    const esmNum = esm.parseStrictNumber(numInput, intOnly);
+    const esmStr = esm.parseStrictNumber(strInput, intOnly);
+    const cjsNum = cjs.parseStrictNumber(numInput, intOnly);
+    const cjsStr = cjs.parseStrictNumber(strInput, intOnly);
+    assert.ok(Object.is(esmNum, esmStr), `ESM mismatch for ${numInput} vs "${strInput}" (intOnly=${intOnly}): ${esmNum} vs ${esmStr}`);
+    assert.ok(Object.is(cjsNum, cjsStr), `CJS mismatch for ${numInput} vs "${strInput}" (intOnly=${intOnly}): ${cjsNum} vs ${cjsStr}`);
+    assert.ok(Object.is(esmNum, cjsNum), `ESM/CJS mismatch for ${numInput} (intOnly=${intOnly})`);
+  }
+  // Odd integers immediately outside safe range are unrepresentable as JS number literals
+  for (const oddUnsafe of ["9007199254740993", "-9007199254740993"]) {
+    assert.ok(Number.isNaN(esm.parseStrictNumber(oddUnsafe, true)));
+    assert.ok(Number.isNaN(cjs.parseStrictNumber(oddUnsafe, true)));
+  }
+  // calculateLoan() valid string/number parity and invalid rejection remain unchanged (ESM & CJS)
+  const strRes = esm.calculateLoan({
+    mode: "equal",
+    contractType: "morabaha",
+    principalToman: "100000000",
+    annualRatePercent: "18.5",
+    termMonths: "12",
+    includeSchedule: true,
+  });
+  const numRes = esm.calculateLoan({
+    mode: "equal",
+    contractType: "morabaha",
+    principalToman: 100_000_000,
+    annualRatePercent: 18.5,
+    termMonths: 12,
+    includeSchedule: true,
+  });
+  const cjsNumRes = cjs.calculateLoan({
+    mode: "equal",
+    contractType: "morabaha",
+    principalToman: 100_000_000,
+    annualRatePercent: 18.5,
+    termMonths: 12,
+    includeSchedule: true,
+  });
+  assert.equal(strRes.ok, true);
+  assert.equal(numRes.ok, true);
+  assert.equal(cjsNumRes.ok, true);
+  if (strRes.ok && numRes.ok && cjsNumRes.ok) {
+    assert.deepEqual(strRes.calculation, numRes.calculation);
+    assert.deepEqual(numRes.calculation, cjsNumRes.calculation);
+  }
+  for (const badInput of [
+    { principalToman: Number.MAX_SAFE_INTEGER + 1, annualRatePercent: 18, termMonths: 12 },
+    { principalToman: 100_000_000, annualRatePercent: Number.POSITIVE_INFINITY, termMonths: 12 },
+    { principalToman: 100_000_000, annualRatePercent: Number.NaN, termMonths: 12 },
+  ]) {
+    assert.equal(esm.calculateLoan(badInput).ok, false);
+    assert.equal(cjs.calculateLoan(badInput).ok, false);
+  }
+});
+
 test("VAL-01-strict-parser-matrix", () => {
   const reject: Array<[unknown, boolean]> = [
     ["0x10", true], ["0b101", true], ["0o77", true], ["1e7", true], ["1E7", false],
