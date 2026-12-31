@@ -4,9 +4,14 @@ All notable changes to `open-loan-calculator` will be documented in this file.
 
 ## [Unreleased]
 
-### Fixed (Decimal Precision Hardening — candidate for `0.2.0`)
-- Replaced two-step IEEE-754 `(totalInterest / totalPayment) * 100` display-ratio calculations across all five `loan-math.ts` sites with internal `BigInt` single-division `dRatioPercent()`, eliminating 1-ULP double-rounding drift on `12` baseline snapshots (`10` direct + `2` API; `5.551e-17` to `-1.421e-14`; zero monetary or schedule values changed).
-- Upgraded `roundToMultiple()` in `src/core/decimal.ts` to exact 36-decimal `BigInt` arithmetic with half-away-from-zero midpoint rounding, accurate fractional units (`0 < unit < 1`), `+0` normalization, and `NaN` on sub-scale units or safe-integer overflow. **(Observable behavior change vs `0.1.1`: e.g. `roundToMultiple(-1250, 100)` is now `-1300`, `roundToMultiple(1.23, 0.1)` is now `1.2`, and unsafe integral overflow returns `NaN`.)**
+### Fixed (Qarz-al-Hasaneh Partial-Year Policy — PR #3 / F01)
+- Scoped the `partialYearPolicy: "restrict"` guard in `calculateQarzAlHasaneh()` (`src/core/loan-math.ts`) exclusively to `qarzMethod === "annual_11m"` so non-multiple-of-12-month `equal_monthly` schedules (explicit or defaulted via `calculateLoan()` in `equal` and `early_settlement` modes, at `0%` or positive fee rates) are no longer rejected with `ANNUAL_11M_PARTIAL_YEAR_UNVERIFIED` (`HTTP 422`).
+- Preserved `ANNUAL_11M_PARTIAL_YEAR_UNVERIFIED` for partial-year `annual_11m` schedules (including `0%`) under `partialYearPolicy: "restrict"`, and preserved whole-year (`12, 24, 36, 48, 60, 120` month) `annual_11m` behavior (`LIM-05` whole-year `0%` coercion unchanged).
+- Added `REG-F01-partial-year-restrict-scoped-to-annual-11m-esm-cjs` to `tests/audit-edge-and-property.test.ts` covering both ESM and CJS outputs.
+
+### Fixed (Decimal Precision Hardening — PR #2, candidate for `0.2.0`)
+- Replaced two-step IEEE-754 `(totalInterest / totalPayment) * 100` display-ratio calculations across all five `loan-math.ts` sites with internal `BigInt` single-division `dRatioPercent()`, eliminating 1-ULP double-rounding drift on `12` baseline snapshots (`10` direct + `2` API; `5.551e-17` to `-1.421e-14`; zero monetary or schedule values changed). Returns `0` (not `NaN`) for non-finite inputs, `denominator <= 0`, or `numerator === 0`.
+- Upgraded `roundToMultiple()` in `src/core/decimal.ts` to exact 36-decimal `BigInt` arithmetic with half-away-from-zero midpoint rounding, accurate fractional units (`0 < unit < 1`), `+0` normalization, and `NaN` on invalid inputs (`unit <= 0`, non-finite, sub-scale units rounding to `0n`) or finite / safe-integer overflow. **(Observable behavior change vs `0.1.1`: e.g. `roundToMultiple(-1250, 100)` is now `-1300`, `roundToMultiple(1.23, 0.1)` is now `1.2`, and unsafe integral overflow returns `NaN`.)**
 - Unified decimal-string scaling around a single half-away-from-zero helper in `src/core/decimal.ts` (`dFromString` internal helper for strict caller decimal strings + shared `dToNumber` replacing duplicate closure in `calculateOverduePenalty`), keeping `src/core/index.ts` public exports unchanged.
 - Expressed the commercial early-settlement `90%` unearned-profit rebate floor as exact rational `9 / 10` (`dDiv(dMul(x, 9), 10)`) instead of `dFromNumber(0.9)` (behaviorally identical across the verified domain).
 - Extended `tests/audit-edge-and-property.test.ts` with `REG-DEC-05`..`REG-DEC-10` and added independent Python `fractions.Fraction` ratio checks to `tests/audit-oracle.py`.

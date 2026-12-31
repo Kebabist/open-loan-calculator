@@ -72,6 +72,8 @@ npm install open-loan-calculator
 npm install react react-dom lucide-react
 ```
 
+> **Published vs. `main` note:** The currently published npm `latest` release is **`0.1.1`** (matching [GitHub Release `v0.1.1`](https://github.com/Kebabist/open-loan-calculator/releases/tag/v0.1.1), commit `67314b9`), which **predates** two subsequent changes already merged on `main`: **PR #2** (decimal precision hardening and updated `roundToMultiple()` behavior) and **PR #3** (F01 scoping `partialYearPolicy: "restrict"` to `annual_11m`). Installing `open-loan-calculator@latest` or `open-loan-calculator@0.1.1` from npm does **not** include those changes yet; they are slated for a later release (recommended candidate: `0.2.0`). Updating this README on GitHub does not alter the README inside the already-published `0.1.1` tarball.
+
 ---
 
 ## Quick Start — Core Engine
@@ -79,6 +81,7 @@ npm install react react-dom lucide-react
 ```ts
 import {
   calculateEqualInstallments,
+  calculateQarzAlHasaneh,
   calculateMarriageLoan,
   calculateEarlySettlement,
   calculateOverduePenalty,
@@ -117,6 +120,17 @@ const settlement = calculateEarlySettlement(100_000_000, 23, 12, 6, {
 const penalty = calculateOverduePenalty(10_000_000, 4, 30, undefined, 365, {
   contractType: "qarz_al_hasaneh",
 });
+
+// 6. Qarz-al-Hasaneh partial-year policy (18 months, non-multiple of 12; `main` post-0.1.1)
+const qarzMonthly = calculateQarzAlHasaneh(100_000_000, 4, 18, "equal_monthly", true, {
+  partialYearPolicy: "restrict",
+});
+console.log(qarzMonthly.monthlyPayment); // 5733140 (allowed; totalInterestToman: 3196522)
+
+const qarz11m = calculateQarzAlHasaneh(100_000_000, 4, 18, "annual_11m", true, {
+  partialYearPolicy: "restrict",
+});
+console.log(qarz11m.errorCode); // "ANNUAL_11M_PARTIAL_YEAR_UNVERIFIED"
 ```
 
 ---
@@ -210,7 +224,14 @@ Direct calculation functions return `errorCode` (and `errorMessage`) on invalid 
 
 ## Financial Assumptions, Rounding & Defaults
 
-- **Fixed-point rounding & reconciliation:** Intermediate math uses 36-decimal `BigInt` scaling (`DECIMAL_SCALE = 10^36`). Monetary Toman outputs round half-up to integers (`dRoundInt`), and final schedule installments reconcile so `sum(principalPortion) === principalToman`, `sum(interestPortion) === totalInterestToman`, and `remainingBalance === 0`. `toRial()` converts Toman outputs by `×10` and throws `RangeError` if the result would exceed `Number.MAX_SAFE_INTEGER`.
+- **Fixed-point rounding & reconciliation:** Intermediate math uses 36-decimal `BigInt` scaling (`DECIMAL_SCALE = 10^36`). Rounding rules differ by function:
+  - `dRoundInt()`, `dMul()`, `dDiv()`, and internal `scaleDecimalParts()` / `dRatioPercent()` use **half-away-from-zero** rounding (symmetric for negatives; half-up for positives).
+  - **`roundToMultiple(amount, unit)`** (*updated on `main` after `0.1.1`*) uses exact 36-decimal `BigInt` arithmetic with **half-away-from-zero** midpoint rounding (including fractional `0 < unit < 1`) and `+0` normalization (e.g., `roundToMultiple(-1250, 100) === -1300`, `roundToMultiple(1.23, 0.1) === 1.2`, `roundToMultiple(-0.01, 100) === 0`). It returns **`NaN`** for invalid inputs (`unit <= 0`, non-finite inputs, sub-scale units rounding to `0n`) or when the result overflows finite / safe-integer bounds (e.g., `roundToMultiple(Number.MAX_SAFE_INTEGER, 4)` or `roundToMultiple(1e20, 10)`).
+  - **Display ratio (`interestToPaymentRatioPercent`):** Computed on `main` via internal single-division `BigInt` `dRatioPercent()` (not exported from root `index.ts`), eliminating 1-ULP double-rounding drift across `12` baseline snapshots (`0` monetary or schedule values changed). Returns `0` (not `NaN`) for non-finite inputs, `denominator <= 0`, or `numerator === 0`.
+  - **Commercial early-settlement rebate (`90%`):** Uses exact rational `9 / 10` (`dDiv(dMul(x, 9), 10)`) rather than `dFromNumber(0.9)` on `main` (behaviorally identical across the verified domain).
+  - **`toRial()` & `formatToman()`:** Both still use JavaScript `Math.round()` (ties toward `+∞`; documented limitation `LIM-08` for `formatToman(-1000.5)`). `toRial()` multiplies rounded Toman by `10` and throws `RangeError` on non-finite input or if `|rounded| > MAX_SAFE_TOMAN_FOR_RIAL`.
+  - Final schedule installments reconcile so `sum(principalPortion) === principalToman`, `sum(interestPortion) === totalInterestToman`, and `remainingBalance === 0`.
+- **Qarz-al-Hasaneh `partialYearPolicy` (*fixed on `main` after `0.1.1` — PR #3 / F01*):** Supported values are `"restrict"` and `"illustrative_prorated"` (in `calculateLoan()`, `allowIllustrativePartialYear === true` selects `"illustrative_prorated"`; `false` or omitted selects `"restrict"`). Under `"restrict"`, **only** `qarzMethod: "annual_11m"` on non-multiple-of-12 terms (including `0%`) fails with `ANNUAL_11M_PARTIAL_YEAR_UNVERIFIED` (`HTTP 422` in `calculateLoan()`). `qarzMethod: "equal_monthly"` (explicit or defaulted, in `equal` and `early_settlement` modes, at `0%` or `> 0%`) is permitted for any term `1..360`. Whole-year `annual_11m` multiples (`12, 24, 36, 48, 60, 120`) remain allowed (with pre-existing `LIM-05`: whole-year `0%` `annual_11m` returns `qarzMethod: "equal_monthly"`).
 - **Level-payment distortion guard (`5%`):** Positive-rate `equal` and `stepped` schedules reject with `INTEGER_ROUNDING_UNREPRESENTABLE` on any zero-principal stall, early payoff, or final-installment deviation exceeding `5%` of the scheduled installment (and emit an uncertainty disclosure when deviation exceeds `0.1%`, or when positive rates round to zero posted interest). At `0%`, `principalToman < termMonths` is rejected via the Pigeonhole Principle, and even-floor distribution prevents premature payoff when rounding causes zero trailing installments.
 - **`annual_11m` fee base:** Annual upfront fees accrue strictly on the actual posted `remainingBalance` at block start (zero balance or `< 13` Toman at `4%` yields `0`), ensuring `0 ≤ fee < remainingBalance` for all positive balances at `≤ 4%`. Because the original `88/233294` PDF has not been verified from an official primary endpoint, this represents a conservative ledger-consistent modeling choice.
 - **Consistent contract defaults & direct-API runtime guards:** When `contractType` is omitted, `calculateEqualInstallments`, `calculateEarlySettlement`, and `calculateOverduePenalty` (without custom spread) consistently infer `qarz_al_hasaneh` for `rate ≤ 4%` and `morabaha` for `rate > 4%`. `stepped` mode is commercial-only and always defaults to `morabaha`. Every exported financial function independently validates enums, principal (`1..100B`), term (`1..360`), rates (`0..100`, Qarz `≤ 4`), spreads (`0..100`), and safe-integer monetary bounds at runtime.
