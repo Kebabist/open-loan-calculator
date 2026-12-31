@@ -97,12 +97,14 @@ export function normalizeDigits(input: string | number | null | undefined): stri
  * Strict numeric parser matching canonical API rules:
  * - Accepts ASCII, Persian, and Arabic-Indic digits and Arabic separators (٬ / ٫)
  * - Rejects hex (0x), binary (0b), octal (0o), scientific strings (1e7), malformed grouping
+ * - Enforces `Number.isSafeInteger` when `integerOnly` is `true` for both strings and numbers
+ * - Normalizes `-0` to `0` for both strings and numbers
  */
 export function parseStrictNumber(value: unknown, integerOnly = false): number {
   if (typeof value === "number") {
     if (!Number.isFinite(value)) return NaN;
-    if (integerOnly && !Number.isInteger(value)) return NaN;
-    return value;
+    if (integerOnly && !Number.isSafeInteger(value)) return NaN;
+    return value === 0 ? 0 : value;
   }
   if (typeof value === "string") {
     if (value.includes("\n") || value.includes("\r") || value.includes("\t")) return NaN;
