@@ -844,6 +844,119 @@ test("REG-REV-A01-null-options-handled-safely-esm-cjs", () => {
   assert.deepEqual(esm.calculateOverduePenalty(10_000_000, 18, 30, undefined, 365, [] as never), opDefE);
 });
 
+test("REG-F01-partial-year-restrict-scoped-to-annual-11m-esm-cjs", () => {
+  const assertEqMonthly = (
+    res: esm.LoanCalculationResult,
+    expectedTerm: number,
+    expectedZeroFee = false
+  ) => {
+    assert.equal(res.errorCode, undefined);
+    assert.equal(res.contractType, "qarz_al_hasaneh");
+    assert.equal(res.qarzMethod, "equal_monthly");
+    assert.equal(res.termMonths, expectedTerm);
+    assert.equal(res.totalPaymentToman, res.principalToman + res.totalInterestToman);
+    if (expectedZeroFee) {
+      assert.equal(res.totalInterestToman, 0);
+    }
+    const sched = res.amortizationSchedule;
+    assert.ok(Array.isArray(sched), "Expected amortizationSchedule");
+    assert.equal(sched.length, expectedTerm);
+    assert.equal(sched.at(-1)!.remainingBalance, 0);
+    assert.equal(sched.reduce((s, r) => s + r.principalPortion, 0), res.principalToman);
+    assert.equal(sched.reduce((s, r) => s + r.interestPortion, 0), res.totalInterestToman);
+    assert.equal(sched.reduce((s, r) => s + r.payment, 0), res.totalPaymentToman);
+  };
+
+  for (const [label, pkg] of [["esm", esm], ["cjs", cjs]] as const) {
+    // Direct equal_monthly with restrict policy across boundary terms
+    for (const term of [12, 13, 18, 24]) {
+      const rEq = pkg.calculateQarzAlHasaneh(100_000_000, 4, term, "equal_monthly", true, {
+        partialYearPolicy: "restrict",
+      });
+      assertEqMonthly(rEq, term);
+    }
+    const rZero = pkg.calculateQarzAlHasaneh(100_000_000, 0, 18, "equal_monthly", true, {
+      partialYearPolicy: "restrict",
+    });
+    assertEqMonthly(rZero, 18, true);
+
+    // Public calculateLoan() API (defaulting allowIllustrativePartialYear to restrict)
+    const apiEq = pkg.calculateLoan({
+      mode: "equal",
+      contractType: "qarz_al_hasaneh",
+      qarzMethod: "equal_monthly",
+      principalToman: 100_000_000,
+      annualRatePercent: 4,
+      termMonths: 18,
+      includeSchedule: true,
+    });
+    assert.equal(apiEq.ok, true, `${label}: equal_monthly 4% 18m must succeed`);
+    assert.equal(apiEq.status, 200);
+    if (apiEq.ok) assertEqMonthly(apiEq.calculation, 18);
+
+    for (const [rate, zeroFee] of [[0, true], [2, false]] as const) {
+      const apiDef = pkg.calculateLoan({
+        mode: "equal",
+        principalToman: 100_000_000,
+        annualRatePercent: rate,
+        termMonths: 18,
+        includeSchedule: true,
+      });
+      assert.equal(apiDef.ok, true, `${label}: omitted contract/method ${rate}% 18m must succeed`);
+      assert.equal(apiDef.status, 200);
+      if (apiDef.ok) assertEqMonthly(apiDef.calculation, 18, zeroFee);
+    }
+
+    const apiEs = pkg.calculateLoan({
+      mode: "early_settlement",
+      contractType: "qarz_al_hasaneh",
+      qarzMethod: "equal_monthly",
+      principalToman: 100_000_000,
+      annualRatePercent: 4,
+      termMonths: 18,
+      settledAtMonth: 6,
+    });
+    assert.equal(apiEs.ok, true, `${label}: early_settlement equal_monthly 4% 18m must succeed`);
+    assert.equal(apiEs.status, 200);
+    if (apiEs.ok) {
+      assert.equal(apiEs.calculation.qarzMethod, "equal_monthly");
+      assert.equal(apiEs.calculation.termMonths, 18);
+      assert.ok((apiEs.calculation.settlementPayableAmountToman ?? 0) > 0);
+      assert.equal(apiEs.calculation.earlySettlementBreakdown?.rebateKind, "qarz_future_fees_waiver");
+    }
+
+    // Negative controls: actual annual_11m partial years MUST stay blocked (including 0%)
+    for (const rate of [4, 0]) {
+      const blkDirect = pkg.calculateQarzAlHasaneh(100_000_000, rate, 18, "annual_11m", true, {
+        partialYearPolicy: "restrict",
+      });
+      assert.equal(blkDirect.errorCode, "ANNUAL_11M_PARTIAL_YEAR_UNVERIFIED");
+      assert.equal(blkDirect.qarzMethod, "annual_11m");
+
+      const blkApi = pkg.calculateLoan({
+        mode: "equal",
+        contractType: "qarz_al_hasaneh",
+        qarzMethod: "annual_11m",
+        principalToman: 100_000_000,
+        annualRatePercent: rate,
+        termMonths: 18,
+      });
+      assert.equal(blkApi.ok, false);
+      assert.equal(blkApi.status, 422);
+      if (!blkApi.ok) assert.equal(blkApi.errorCode, "ANNUAL_11M_PARTIAL_YEAR_UNVERIFIED");
+    }
+
+    // Whole-year 12-month annual_11m remains allowed under restrict
+    const full12 = pkg.calculateQarzAlHasaneh(100_000_000, 4, 12, "annual_11m", true, {
+      partialYearPolicy: "restrict",
+    });
+    assert.equal(full12.errorCode, undefined);
+    assert.equal(full12.qarzMethod, "annual_11m");
+    assert.equal(full12.amortizationSchedule?.length, 12);
+    assert.equal(full12.amortizationSchedule?.at(-1)?.remainingBalance, 0);
+  }
+});
+
 // =========================================================================
 // 7. Remaining documented non-blocking limitations (intentionally preserved)
 // =========================================================================

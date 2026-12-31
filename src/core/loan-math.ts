@@ -721,7 +721,7 @@ export function calculateQarzAlHasaneh(
   }
 
   const isPartialYear = termMonths % 12 !== 0;
-  if (isPartialYear && safeOptions.partialYearPolicy === "restrict") {
+  if (qarzMethod === "annual_11m" && isPartialYear && safeOptions.partialYearPolicy === "restrict") {
     const blocked = buildZeroResult(
       "equal",
       principalToman,
