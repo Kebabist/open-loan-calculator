@@ -6,8 +6,6 @@ All notable changes to `open-loan-calculator` will be documented in this file.
 
 ## [0.2.0] - 2026-12-31
 
-*(Release preparation only — not yet tagged, released on GitHub, or published to npm.)*
-
 ### Fixed (Qarz-al-Hasaneh Partial-Year Policy — PR #3 / F01)
 - Scoped the `partialYearPolicy: "restrict"` guard in `calculateQarzAlHasaneh()` (`src/core/loan-math.ts`) exclusively to `qarzMethod === "annual_11m"` so non-multiple-of-12-month `equal_monthly` schedules (explicit or defaulted via `calculateLoan()` in `equal` and `early_settlement` modes, at `0%` or positive fee rates) are no longer rejected with `ANNUAL_11M_PARTIAL_YEAR_UNVERIFIED` (`HTTP 422`).
 - Preserved `ANNUAL_11M_PARTIAL_YEAR_UNVERIFIED` for partial-year `annual_11m` schedules (including `0%`) under `partialYearPolicy: "restrict"`, and preserved whole-year (`12, 24, 36, 48, 60, 120` month) `annual_11m` behavior (`LIM-05` whole-year `0%` coercion unchanged).
@@ -20,8 +18,9 @@ All notable changes to `open-loan-calculator` will be documented in this file.
 - Expressed the commercial early-settlement `90%` unearned-profit rebate floor as exact rational `9 / 10` (`dDiv(dMul(x, 9), 10)`) instead of `dFromNumber(0.9)` (behaviorally identical across the verified domain).
 - Extended `tests/audit-edge-and-property.test.ts` with `REG-DEC-05`..`REG-DEC-10` and added independent Python `fractions.Fraction` ratio checks to `tests/audit-oracle.py`.
 
-### Changed (Documentation Alignment — PR #4)
-- Documented the published-`0.1.1`-vs-`main` distinction, per-function rounding semantics (`half-away-from-zero` vs `Math.round()` in `toRial()`/`formatToman()`), `roundToMultiple()` changes, and `annual_11m`-only `partialYearPolicy: "restrict"` behavior (with side-by-side `equal_monthly` vs `annual_11m` Quick Start example) in `README.md` and `README.fa.md`.
+### Changed (Documentation & Release Finalization — PR #4, PR #5)
+- Documented per-function rounding semantics (`half-away-from-zero` vs `Math.round()` in `toRial()`/`formatToman()`), `roundToMultiple()` changes, and `annual_11m`-only `partialYearPolicy: "restrict"` behavior (with side-by-side `equal_monthly` vs `annual_11m` Quick Start example) in `README.md` and `README.fa.md`.
+- Bumped `package.json` and `package-lock.json` to `0.2.0` (PR #5) and updated release-summary notices in `README.md` and `README.fa.md` for `v0.2.0`.
 
 ## [0.1.1] - 2026-12-30
 
