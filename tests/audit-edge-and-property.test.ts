@@ -239,6 +239,82 @@ test("REG-DEC-10-early-settlement-exact-9-10-rational", () => {
   assert.equal(es.settlementPayableAmountToman, es.earlySettlementBreakdown!.remainingPrincipalToman + (futInt - expectedRebate));
 });
 
+test("REG-VAL-01-parseStrictNumber-number-safe-int-and-neg-zero", () => {
+  // Number path must enforce Number.isSafeInteger & normalize -0 to +0, matching string path
+  const unsafePos = Number.MAX_SAFE_INTEGER + 1;
+  const unsafeNeg = -(Number.MAX_SAFE_INTEGER + 1);
+  assert.ok(Number.isNaN(esm.parseStrictNumber(unsafePos, true)));
+  assert.ok(Number.isNaN(cjs.parseStrictNumber(unsafePos, true)));
+  assert.ok(Number.isNaN(esm.parseStrictNumber(unsafeNeg, true)));
+  assert.ok(Number.isNaN(cjs.parseStrictNumber(unsafeNeg, true)));
+  assert.ok(Object.is(esm.parseStrictNumber(-0, true), 0));
+  assert.ok(Object.is(cjs.parseStrictNumber(-0, true), 0));
+  assert.ok(Object.is(esm.parseStrictNumber(-0, false), 0));
+  assert.ok(Object.is(cjs.parseStrictNumber(-0, false), 0));
+  assert.equal(esm.parseStrictNumber(Number.MAX_SAFE_INTEGER, true), Number.MAX_SAFE_INTEGER);
+  assert.equal(esm.parseStrictNumber(Number.MIN_SAFE_INTEGER, true), Number.MIN_SAFE_INTEGER);
+  assert.ok(Number.isNaN(esm.parseStrictNumber(Number.NaN, false)));
+  assert.ok(Number.isNaN(esm.parseStrictNumber(Number.POSITIVE_INFINITY, false)));
+  assert.ok(Number.isNaN(esm.parseStrictNumber(Number.NEGATIVE_INFINITY, true)));
+});
+
+test("REG-VAL-02-decimal-string-vs-number-and-ratio-isolation", () => {
+  // Ordinary decimal string vs JS number agree identically
+  const strRes = esm.calculateLoan({
+    mode: "equal",
+    contractType: "morabaha",
+    principalToman: "100000000",
+    annualRatePercent: "18.5",
+    termMonths: "12",
+    includeSchedule: true,
+  });
+  const numRes = esm.calculateLoan({
+    mode: "equal",
+    contractType: "morabaha",
+    principalToman: 100_000_000,
+    annualRatePercent: 18.5,
+    termMonths: 12,
+    includeSchedule: true,
+  });
+  assert.equal(strRes.ok, true);
+  assert.equal(numRes.ok, true);
+  if (strRes.ok && numRes.ok) {
+    assert.deepEqual(strRes.calculation, numRes.calculation);
+  }
+  // Upstream IEEE-754 artifact (0.1 + 0.2 === 0.30000000000000004) is NOT silently rewritten
+  const artifact = 0.1 + 0.2;
+  const artRes = esm.calculateLoan({
+    mode: "equal",
+    contractType: "qarz_al_hasaneh",
+    qarzMethod: "equal_monthly",
+    principalToman: 100_000_000,
+    annualRatePercent: artifact,
+    termMonths: 12,
+  });
+  assert.equal(artRes.ok, true);
+  if (artRes.ok) {
+    assert.equal(artRes.calculation.annualRatePercent, artifact);
+  }
+  // Non-finite and unsafe-integer inputs are rejected without silent clamping
+  assert.equal(
+    esm.calculateLoan({ principalToman: Number.MAX_SAFE_INTEGER + 1, annualRatePercent: 18, termMonths: 12 }).ok,
+    false
+  );
+  assert.equal(
+    esm.calculateLoan({ principalToman: 100_000_000, annualRatePercent: Number.POSITIVE_INFINITY, termMonths: 12 }).ok,
+    false
+  );
+  assert.equal(
+    esm.calculateLoan({ principalToman: 100_000_000, annualRatePercent: Number.NaN, termMonths: 12 }).ok,
+    false
+  );
+  // Zero interest produces exact 0 ratio; zero/non-zero monetary totals remain untouched
+  const zeroInt = esm.calculateEqualInstallments(100_000_000, 0, 12, true);
+  assert.equal(zeroInt.interestToPaymentRatioPercent, 0);
+  assert.equal(zeroInt.totalInterestToman, 0);
+  assert.equal(zeroInt.totalPaymentToman, 100_000_000);
+});
+
 // =========================================================================
 // 2. loan-math.ts numerical & validation regressions (F1-F4, F6, F11, F12)
 // =========================================================================
