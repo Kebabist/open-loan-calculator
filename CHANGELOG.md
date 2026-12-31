@@ -4,6 +4,13 @@ All notable changes to `open-loan-calculator` will be documented in this file.
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-31
+
+### Fixed (Public Parser Input Parity — PR #8)
+- Enforced `Number.isSafeInteger(value)` when `integerOnly` is `true` and normalized numeric `-0` to `+0` on the numeric input path of exported `parseStrictNumber()` (`src/core/validation.ts`), matching the existing string-input behavior across both ESM and CJS builds.
+- Preserved valid safe integers, finite decimal inputs with `integerOnly = false`, Persian/Arabic digit parsing, and all `calculateLoan()` domain bounds (`overdueAmountToman` `1..100B`, `daysInYear` `365 | 366`, `lateDays` `0..3650`, `principalToman` `1..100B`, `termMonths` `1..360`, `settledAtMonth` `1..term - 1`); zero financial formulas, snapshots, or runtime dependencies changed.
+- Added `REG-VAL-01-parseStrictNumber-number-safe-int-and-neg-zero` and `REG-VAL-02-parseStrictNumber-string-number-parity-and-bounded-api` in `tests/audit-edge-and-property.test.ts` covering `Number.MAX_SAFE_INTEGER`, `Number.MIN_SAFE_INTEGER`, `±(MAX_SAFE_INTEGER + 1)` / `±(MAX_SAFE_INTEGER + 2)`, odd unsafe integer strings, `±0` via `Object.is()`, finite decimals, `NaN`/`±Infinity`, Persian/Arabic digits, and `calculateLoan()` ESM/CJS parity.
+
 ## [0.2.0] - 2026-12-31
 
 ### Fixed (Qarz-al-Hasaneh Partial-Year Policy — PR #3 / F01)
